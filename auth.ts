@@ -1,7 +1,8 @@
+
 import NextAuth from "next-auth";
-import { UserRole } from "@/app/generated/prisma/enums";
 import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { UserRole } from "@/app/generated/prisma/enums";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
@@ -19,12 +20,7 @@ const credentialsSchema = z.object({
     .min(8, "Password must contain at least 8 characters."),
 });
 
-export const {
-  handlers,
-  auth,
-  signIn,
-  signOut,
-} = NextAuth({
+export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
 
   session: {
@@ -42,7 +38,6 @@ export const {
           label: "Email",
           type: "email",
         },
-
         password: {
           label: "Password",
           type: "password",
@@ -75,15 +70,13 @@ export const {
           return null;
         }
 
+        const fullName = [user.firstName, user.lastName]
+          .filter(Boolean)
+          .join(" ");
+
         return {
           id: user.id,
-          name:
-            user.name ??
-            [user.firstName, user.lastName]
-              .filter(Boolean)
-              .join(" ") ??
-            user.email,
-
+          name: user.name || fullName || user.email,
           email: user.email,
           image: user.image,
           role: user.role,
@@ -93,30 +86,27 @@ export const {
   ],
 
   callbacks: {
-  async jwt({ token, user }) {
-    if (user) {
-      token.id = user.id;
-      token.role = user.role;
-    }
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.role = user.role;
+      }
 
-    return token;
-  },
+      return token;
+    },
 
-  async session({ session, token }) {
-    if (session.user && token.sub) {
-      session.user.id = token.sub;
+    async session({ session, token }) {
+      if (session.user && token.sub) {
+        session.user.id = token.sub;
 
-      if (
-        token.role &&
-        Object.values(UserRole).includes(
+        session.user.role = Object.values(UserRole).includes(
           token.role as UserRole,
         )
-      ) {
-        session.user.role = token.role as UserRole;
+          ? (token.role as UserRole)
+          : UserRole.CUSTOMER;
       }
-    }
 
-    return session;
+      return session;
+    },
   },
-},
 });

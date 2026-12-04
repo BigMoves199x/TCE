@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
+import AuthProvider from "@/app/components/providers/AuthProvider";
 
 import CartDrawer from "@/app/components/ui/shop/CartDrawer";
 
@@ -60,9 +61,12 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${bebit.variable} ${abril.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        {children}
+       
 
-        <CartDrawer />
+        <AuthProvider>
+  {children}
+  <CartDrawer />
+</AuthProvider>
         <Analytics />
       </body>
     </html>

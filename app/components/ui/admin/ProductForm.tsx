@@ -10,6 +10,7 @@ import {
   PackagePlus,
   Save,
 } from "lucide-react";
+import { SHOP_CATEGORIES } from "@/lib/shop-categories";
 
 export type ProductStatus =
   | "DRAFT"
@@ -48,15 +49,6 @@ type ProductFormState = {
 
 type FieldErrors = Record<string, string[] | undefined>;
 
-const PRODUCT_CATEGORIES = [
-  "Artwork",
-  "Art Supplies",
-  "Customized Jackets",
-  "Game Cards",
-  "Merchandise",
-  "Limited Drops",
-];
-
 export default function ProductForm({
   product,
 }: ProductFormProps) {
@@ -74,7 +66,9 @@ export default function ProductForm({
     stock: product?.stock.toString() ?? "0",
     featured: product?.featured ?? false,
     status: product?.status ?? "DRAFT",
-    images: product?.images ?? [],
+    images: product?.images?.length
+      ? product.images
+      : product?.imageUrl ? [product.imageUrl] : [],
   });
 
   const [slugWasEdited, setSlugWasEdited] = useState(
@@ -145,42 +139,33 @@ export default function ProductForm({
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     setError(null);
     setFieldErrors({});
 
     const priceInNaira = Number(form.price);
+    const priceInKobo = Math.round(priceInNaira * 100);
     const stock = Number(form.stock);
+    const validationErrors: FieldErrors = {};
 
-    if (
-      !Number.isFinite(priceInNaira) ||
-      priceInNaira <= 0
-    ) {
-      setFieldErrors({
-        price: ["Enter a valid price greater than zero."],
-      });
-
-      return;
+    if (!form.name.trim()) validationErrors.name = ["Enter a product name."];
+    if (!form.slug.trim()) validationErrors.slug = ["Enter a valid product slug."];
+    if (!form.description.trim()) validationErrors.description = ["Enter a product description."];
+    if (!SHOP_CATEGORIES.some((category) => category.value === form.category)) {
+      validationErrors.category = ["Select a valid product category."];
     }
-
-    if (
-      !Number.isInteger(stock) ||
-      stock < 0
-    ) {
-      setFieldErrors({
-        stock: [
-          "Stock must be a whole number and cannot be negative.",
-        ],
-      });
-
-      return;
+    if (!Number.isSafeInteger(priceInKobo) || priceInKobo <= 0 || priceInKobo > 2147483647 || !/^\d+(?:\.\d{1,2})?$/.test(form.price.trim())) {
+      validationErrors.price = ["Enter a valid positive price with up to two decimal places."];
     }
+    if (!form.stock.trim() || !Number.isInteger(stock) || stock < 0 || stock > 2147483647) {
+      validationErrors.stock = ["Enter a valid non-negative whole number."];
+    }
+    if (!form.images.length) validationErrors.images = ["Upload at least one product image."];
 
-    if (form.images.length === 0) {
-      setFieldErrors({
-        images: ["Upload at least one product image."],
-      });
-
+    if (Object.keys(validationErrors).length) {
+      setFieldErrors(validationErrors);
+      setError("Please review the highlighted product fields.");
       return;
     }
 
@@ -190,7 +175,7 @@ export default function ProductForm({
       description: form.description.trim(),
 
       // The form accepts naira, while the API stores kobo.
-      price: Math.round(priceInNaira * 100),
+      price: priceInKobo,
 
       category: form.category.trim(),
       imageUrl: mainImage,
@@ -308,13 +293,37 @@ export default function ProductForm({
                     event.target.value,
                   )
                 }
-                rows={7}
-                placeholder="Describe the product, materials, size, style and important details."
+                rows={9}
+                placeholder={form.category === "SIP_AND_PAINT"
+                  ? "Describe the design, collection, canvas dimensions and pack contents."
+                  : "Describe the product, materials, size, style and important details."}
                 className={`${inputClasses(
                   Boolean(fieldErrors.description),
                 )} resize-y`}
               />
             </FormField>
+
+            {form.category === "SIP_AND_PAINT" && (
+              <div className="rounded-xl border border-[#03CEA4]/20 bg-[#03CEA4]/5 p-5">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#03CEA4]">TCE / Painting Pack</p>
+                <h3 className="mt-2 text-sm font-semibold">Painting pack specifications</h3>
+                <p className="mt-3 text-xs leading-6 text-white/50">
+                  Include the collection, canvas dimensions, design details and everything supplied with the pack.
+                </p>
+                <button
+                  type="button"
+                  disabled={Boolean(form.description.trim()) || isSubmitting}
+                  onClick={() => updateField("description", [
+                    "About this design:", "", "Collection:", "",
+                    "Canvas size: 10 × 10 inches", "", "Canvas type: Pre-drawn canvas", "",
+                    "Pack contents:", "- Pre-drawn canvas", "", "Additional information:",
+                  ].join("\n"))}
+                  className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-[#03CEA4]/25 px-4 text-xs font-medium text-[#03CEA4] transition hover:bg-[#03CEA4]/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Use painting pack template
+                </button>
+              </div>
+            )}
           </FormSection>
 
           <FormSection
@@ -392,12 +401,15 @@ export default function ProductForm({
                     Select category
                   </option>
 
-                  {PRODUCT_CATEGORIES.map((category) => (
+                  {form.category && !SHOP_CATEGORIES.some((category) => category.value === form.category) && (
+                    <option value={form.category} disabled>{form.category} (legacy — select a new category)</option>
+                  )}
+                  {SHOP_CATEGORIES.map((category) => (
                     <option
-                      key={category}
-                      value={category}
+                      key={category.value}
+                      value={category.value}
                     >
-                      {category}
+                      {category.name}
                     </option>
                   ))}
                 </select>

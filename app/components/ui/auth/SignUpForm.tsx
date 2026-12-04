@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  ArrowRight,
+  ArrowUpRight,
   Eye,
   EyeOff,
   Loader2,
@@ -10,10 +10,16 @@ import {
   Mail,
   Phone,
   UserRound,
+  CircleAlert,
+  Check,
 } from "lucide-react";
 import { signIn } from "next-auth/react";
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import {
+  type FormEvent,
+  type ReactNode,
+  useRef,
+  useState,
+} from "react";
 
 type SignUpFormProps = {
   callbackUrl?: string;
@@ -48,11 +54,35 @@ const initialForm: SignUpFormState = {
   confirmPassword: "",
 };
 
+function getSafeCallbackUrl(value: string) {
+  if (
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return "/account";
+  }
+
+  try {
+    const base = "https://tce.local";
+    const url = new URL(value, base);
+
+    if (
+      url.origin !== base ||
+      url.pathname.startsWith("//")
+    ) {
+      return "/account";
+    }
+
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/account";
+  }
+}
+
 export default function SignUpForm({
   callbackUrl = "/account",
 }: SignUpFormProps) {
-  const router = useRouter();
-
   const [form, setForm] =
     useState<SignUpFormState>(initialForm);
 
@@ -71,6 +101,27 @@ export default function SignUpForm({
   const [showConfirmPassword, setShowConfirmPassword] =
     useState(false);
 
+  const [submissionStage, setSubmissionStage] =
+    useState<"registering" | "signing-in">("registering");
+
+  const submittingRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const safeCallbackUrl = getSafeCallbackUrl(callbackUrl);
+
+  const passwordRequirements = [
+    {
+      label: "At least 8 characters",
+      met: form.password.length >= 8,
+    },
+    {
+      label: "Passwords match",
+      met:
+        form.confirmPassword.length > 0 &&
+        form.password === form.confirmPassword,
+    },
+  ];
+
   function updateField(
     field: keyof SignUpFormState,
     value: string,
@@ -83,9 +134,78 @@ export default function SignUpForm({
     setFieldErrors((current) => ({
       ...current,
       [field]: undefined,
+      ...(field === "password" && {
+        confirmPassword: undefined,
+      }),
     }));
 
     setFormError(null);
+  }
+
+  function focusFirstError(errors: FieldErrors) {
+    const firstField = Object.keys(errors).find(
+      (key) =>
+        errors[key as keyof SignUpFormState]?.length,
+    );
+
+    if (!firstField) return;
+
+    const input = formRef.current?.elements.namedItem(
+      firstField,
+    );
+
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+    }
+  }
+
+  function validateForm() {
+    const errors: FieldErrors = {};
+
+    if (!form.firstName.trim()) {
+      errors.firstName = ["Enter your first name."];
+    }
+
+    if (!form.lastName.trim()) {
+      errors.lastName = ["Enter your last name."];
+    }
+
+    if (!form.email.trim()) {
+      errors.email = ["Enter your email address."];
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        form.email.trim(),
+      )
+    ) {
+      errors.email = ["Enter a valid email address."];
+    }
+
+    if (form.password.length < 8) {
+      errors.password = [
+        "Password must contain at least 8 characters.",
+      ];
+    }
+
+    if (!form.confirmPassword) {
+      errors.confirmPassword = [
+        "Confirm your password.",
+      ];
+    } else if (
+      form.password !== form.confirmPassword
+    ) {
+      errors.confirmPassword = [
+        "Your passwords do not match.",
+      ];
+    }
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      focusFirstError(errors);
+      return false;
+    }
+
+    return true;
   }
 
   async function handleSubmit(
@@ -93,9 +213,23 @@ export default function SignUpForm({
   ) {
     event.preventDefault();
 
+    if (submittingRef.current) return;
+
     setFormError(null);
-    setFieldErrors({});
+
+    if (!validateForm()) return;
+
+    submittingRef.current = true;
     setIsSubmitting(true);
+    setSubmissionStage("registering");
+
+    let accountCreated = false;
+    let navigating = false;
+
+    const signInUrl =
+      `/sign-in?registered=true&callbackUrl=${encodeURIComponent(
+        safeCallbackUrl,
+      )}`;
 
     try {
       const response = await fetch("/api/register", {
@@ -118,6 +252,7 @@ export default function SignUpForm({
 
       if (!response.ok || !result.success) {
         setFieldErrors(result.fields ?? {});
+
         setFormError(
           result.error ??
             "Your account could not be created.",
@@ -126,113 +261,158 @@ export default function SignUpForm({
         return;
       }
 
+      accountCreated = true;
+      setSubmissionStage("signing-in");
+
       const signInResult = await signIn("credentials", {
         email: form.email.trim().toLowerCase(),
         password: form.password,
         redirect: false,
+        redirectTo: safeCallbackUrl,
       });
 
-      if (!signInResult || signInResult.error) {
-        router.replace(
-          `/sign-in?registered=true&callbackUrl=${encodeURIComponent(
-            callbackUrl,
-          )}`,
-        );
-
+      if (
+        !signInResult ||
+        signInResult.error ||
+        !signInResult.ok
+      ) {
+        window.location.assign(signInUrl);
+        navigating = true;
         return;
       }
 
-      router.replace(callbackUrl);
-      router.refresh();
-    } catch (error) {
-      console.error("SIGN UP ERROR:", error);
+      setForm(initialForm);
+
+      window.location.assign(safeCallbackUrl);
+      navigating = true;
+    } catch {
+      if (accountCreated) {
+        window.location.assign(signInUrl);
+        navigating = true;
+        return;
+      }
 
       setFormError(
-        "Something went wrong while creating your account.",
+        "Unable to create your account right now. Please try again.",
       );
     } finally {
-      setIsSubmitting(false);
+      if (!navigating) {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   }
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       noValidate
-      className="space-y-5"
+      aria-busy={isSubmitting}
+      className="space-y-4"
     >
+      {/* REGISTRATION ERROR */}
+
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm leading-6 text-red-200"
+          className="flex items-start gap-3 rounded-xl border border-[#CA1551]/20 bg-[#CA1551]/5 p-4"
         >
-          {formError}
+          <CircleAlert
+            className="mt-0.5 size-5 shrink-0 text-[#CA1551]"
+            strokeWidth={1.8}
+          />
+
+          <div>
+            <p className="text-sm font-semibold text-[#CA1551]">
+              Unable to create account
+            </p>
+
+            <p className="mt-1 text-xs leading-6 text-[#07111F]/70">
+              {formError}
+            </p>
+          </div>
         </div>
       )}
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      {/* PERSONAL INFORMATION */}
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField
+          name="firstName"
           label="First name"
           type="text"
           value={form.firstName}
           placeholder="First name"
           autoComplete="given-name"
-          icon={<UserRound className="size-4" />}
+          icon={<UserRound className="size-4" strokeWidth={1.5} />}
           error={firstError(fieldErrors.firstName)}
+          disabled={isSubmitting}
           onChange={(value) =>
             updateField("firstName", value)
           }
         />
 
         <TextField
+          name="lastName"
           label="Last name"
           type="text"
           value={form.lastName}
           placeholder="Last name"
           autoComplete="family-name"
-          icon={<UserRound className="size-4" />}
+          icon={<UserRound className="size-4" strokeWidth={1.5} />}
           error={firstError(fieldErrors.lastName)}
+          disabled={isSubmitting}
           onChange={(value) =>
             updateField("lastName", value)
           }
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      {/* CONTACT INFORMATION */}
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField
+          name="email"
           label="Email address"
           type="email"
           value={form.email}
           placeholder="you@example.com"
           autoComplete="email"
-          icon={<Mail className="size-4" />}
+          icon={<Mail className="size-4" strokeWidth={1.5} />}
           error={firstError(fieldErrors.email)}
+          disabled={isSubmitting}
           onChange={(value) =>
             updateField("email", value)
           }
         />
 
         <TextField
+          name="phone"
           label="Phone number"
           type="tel"
           value={form.phone}
           placeholder="+234 800 000 0000"
           autoComplete="tel"
-          icon={<Phone className="size-4" />}
+          icon={<Phone className="size-4" strokeWidth={1.5} />}
           error={firstError(fieldErrors.phone)}
+          disabled={isSubmitting}
           onChange={(value) =>
             updateField("phone", value)
           }
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      {/* PASSWORDS */}
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <PasswordField
+          name="password"
           label="Password"
           value={form.password}
           placeholder="Create password"
           visible={showPassword}
           error={firstError(fieldErrors.password)}
+          disabled={isSubmitting}
           onToggle={() =>
             setShowPassword((current) => !current)
           }
@@ -242,6 +422,7 @@ export default function SignUpForm({
         />
 
         <PasswordField
+          name="confirmPassword"
           label="Confirm password"
           value={form.confirmPassword}
           placeholder="Repeat password"
@@ -249,6 +430,7 @@ export default function SignUpForm({
           error={firstError(
             fieldErrors.confirmPassword,
           )}
+          disabled={isSubmitting}
           onToggle={() =>
             setShowConfirmPassword(
               (current) => !current,
@@ -260,56 +442,111 @@ export default function SignUpForm({
         />
       </div>
 
-      <p className="text-xs leading-6 text-white/35">
+      {/* PASSWORD REQUIREMENTS */}
+
+      <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-lg border border-[#07111F]/10 bg-[#EEE8DB]/45 px-3 py-3">
+        {passwordRequirements.map((requirement) => (
+          <div
+            key={requirement.label}
+            className="flex items-center gap-2"
+          >
+            <span
+              className={`grid size-4 shrink-0 place-items-center rounded-full border transition-colors ${
+                requirement.met
+                  ? "border-[#03CEA4]/30 bg-[#03CEA4]/15 text-[#087D65]"
+                  : "border-[#07111F]/15 text-[#07111F]/30"
+              }`}
+            >
+              {requirement.met ? (
+                <Check className="size-2.5" strokeWidth={2.5} />
+              ) : (
+                <span className="size-1 rounded-full bg-current" />
+              )}
+            </span>
+
+            <span
+              className={`text-[11px] ${
+                requirement.met
+                  ? "text-[#087D65]"
+                  : "text-[#07111F]/55"
+              }`}
+            >
+              {requirement.label}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* TERMS */}
+
+      <p className="text-xs leading-6 text-[#07111F]/55">
         By creating an account, you agree to TCE&apos;s
         terms of service and privacy policy.
       </p>
 
+      {/* CREATE ACCOUNT */}
+
       <button
         type="submit"
         disabled={isSubmitting}
-        className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#03CEA4] px-6 text-sm font-semibold text-[#07111f] transition hover:scale-[1.01] hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+        className="group relative flex min-h-[50px] w-full items-center justify-center gap-3 rounded-xl bg-[#07111F] px-6 text-sm font-semibold text-white transition-colors duration-300 hover:bg-[#345995] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#345995] disabled:cursor-wait disabled:opacity-70"
       >
         {isSubmitting ? (
           <>
             <Loader2 className="size-4 animate-spin" />
-            Creating account
+
+            {submissionStage === "registering"
+              ? "Creating account..."
+              : "Signing you in..."}
           </>
         ) : (
           <>
             Create account
-            <ArrowRight className="size-4" />
+
+            <ArrowUpRight
+              className="absolute right-5 size-[18px] transition-transform duration-300 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
+              strokeWidth={1.8}
+            />
           </>
         )}
       </button>
 
-      <p className="text-center text-sm text-white/45">
-        Already have an account?{" "}
-        <Link
-          href={`/sign-in?callbackUrl=${encodeURIComponent(
-            callbackUrl,
-          )}`}
-          className="font-medium text-[#03CEA4] transition hover:text-[#77f5dc]"
-        >
-          Sign in
-        </Link>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#07111F]/10 pt-4">
+        <p className="text-xs text-[#07111F]/65">
+          Already have an account?{" "}
+          <Link
+            href={`/sign-in?callbackUrl=${encodeURIComponent(safeCallbackUrl)}`}
+            className="font-semibold text-[#345995] underline-offset-4 hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-[#07111F]/60">
+          <LockKeyhole className="size-3 text-[#087D65]" />
+          Secure account access
+        </span>
+      </div>
     </form>
   );
 }
 
+/* REUSABLE TEXT FIELD */
+
 type TextFieldProps = {
+  name: keyof SignUpFormState;
   label: string;
   type: string;
   value: string;
   placeholder: string;
   autoComplete: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   error?: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 };
 
 function TextField({
+  name,
   label,
   type,
   value,
@@ -317,20 +554,31 @@ function TextField({
   autoComplete,
   icon,
   error,
+  disabled,
   onChange,
 }: TextFieldProps) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-white/65">
-        {label}
-      </span>
+  const id = `sign-up-${name}`;
 
-      <div className="relative">
-        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/30">
+  return (
+    <div className="min-w-0 space-y-2">
+      <label
+        htmlFor={id}
+        className="block text-xs font-semibold text-[#07111F]"
+      >
+        {label}
+      </label>
+
+      <div className="group relative">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#07111F]/35 transition-colors group-focus-within:text-[#345995]"
+        >
           {icon}
         </span>
 
         <input
+          id={id}
+          name={name}
           type={type}
           value={value}
           onChange={(event) =>
@@ -338,48 +586,77 @@ function TextField({
           }
           placeholder={placeholder}
           autoComplete={autoComplete}
-          className={inputClasses(Boolean(error))}
+          autoCapitalize={
+            type === "email" ? "none" : undefined
+          }
+          disabled={disabled}
+          required={name !== "phone"}
+          aria-invalid={Boolean(error)}
+          aria-describedby={
+            error ? `${id}-error` : undefined
+          }
+          className={`${inputClasses(Boolean(error))} pr-4`}
         />
       </div>
 
       {error && (
-        <span className="mt-2 block text-xs text-red-300">
+        <p
+          id={`${id}-error`}
+          className="text-xs leading-5 text-[#CA1551]"
+        >
           {error}
-        </span>
+        </p>
       )}
-    </label>
+    </div>
   );
 }
 
+/* REUSABLE PASSWORD FIELD */
+
 type PasswordFieldProps = {
+  name: "password" | "confirmPassword";
   label: string;
   value: string;
   placeholder: string;
   visible: boolean;
   error?: string;
+  disabled?: boolean;
   onToggle: () => void;
   onChange: (value: string) => void;
 };
 
 function PasswordField({
+  name,
   label,
   value,
   placeholder,
   visible,
   error,
+  disabled,
   onToggle,
   onChange,
 }: PasswordFieldProps) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-white/65">
-        {label}
-      </span>
+  const id = `sign-up-${name}`;
 
-      <div className="relative">
-        <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-white/30" />
+  return (
+    <div className="min-w-0 space-y-2">
+      <label
+        htmlFor={id}
+        className="block text-xs font-semibold text-[#07111F]"
+      >
+        {label}
+      </label>
+
+      <div className="group relative">
+        <LockKeyhole
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#07111F]/35 transition-colors group-focus-within:text-[#345995]"
+          strokeWidth={1.5}
+        />
 
         <input
+          id={id}
+          name={name}
           type={visible ? "text" : "password"}
           value={value}
           onChange={(event) =>
@@ -387,9 +664,13 @@ function PasswordField({
           }
           placeholder={placeholder}
           autoComplete="new-password"
-          className={`${inputClasses(
-            Boolean(error),
-          )} pr-12`}
+          disabled={disabled}
+          required
+          aria-invalid={Boolean(error)}
+          aria-describedby={
+            error ? `${id}-error` : undefined
+          }
+          className={`${inputClasses(Boolean(error))} pr-12`}
         />
 
         <button
@@ -400,37 +681,41 @@ function PasswordField({
               ? `Hide ${label.toLowerCase()}`
               : `Show ${label.toLowerCase()}`
           }
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-white/35 transition hover:text-white"
+          aria-pressed={visible}
+          className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-[#07111F]/45 transition-colors hover:bg-[#07111F]/5 hover:text-[#07111F] focus-visible:outline-2 focus-visible:outline-[#345995]"
         >
           {visible ? (
-            <EyeOff className="size-4" />
+            <EyeOff className="size-4" strokeWidth={1.5} />
           ) : (
-            <Eye className="size-4" />
+            <Eye className="size-4" strokeWidth={1.5} />
           )}
         </button>
       </div>
 
       {error && (
-        <span className="mt-2 block text-xs text-red-300">
+        <p
+          id={`${id}-error`}
+          className="text-xs leading-5 text-[#CA1551]"
+        >
           {error}
-        </span>
+        </p>
       )}
-    </label>
+    </div>
   );
 }
 
+/* SHARED INPUT STYLING */
+
 function inputClasses(hasError: boolean) {
   return [
-    "min-h-13 w-full rounded-2xl border bg-white/[0.035] py-3 pl-11 pr-4 text-sm text-white outline-none transition",
-    "placeholder:text-white/25",
+    "min-h-[48px] w-full rounded-lg border bg-white/80 py-3 pl-11 text-base text-[#07111F] outline-none transition-all duration-200 sm:text-sm",
+    "placeholder:text-[#07111F]/45 focus:bg-white focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60",
     hasError
-      ? "border-red-400/60 focus:border-red-400"
-      : "border-white/10 focus:border-[#03CEA4]/60",
+      ? "border-[#CA1551]/50 focus:border-[#CA1551] focus:ring-[#CA1551]/10"
+      : "border-[#07111F]/15 hover:border-[#07111F]/25 focus:border-[#345995] focus:ring-[#345995]/10",
   ].join(" ");
 }
 
-function firstError(
-  errors: string[] | undefined,
-) {
+function firstError(errors: string[] | undefined) {
   return errors?.[0];
 }

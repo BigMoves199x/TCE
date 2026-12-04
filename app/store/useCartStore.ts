@@ -1,3 +1,4 @@
+
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -16,7 +17,6 @@ export type CartItem = CartProduct & {
 
 type CartStore = {
   items: CartItem[];
-
   addItem: (product: CartProduct, quantity?: number) => void;
   removeItem: (productId: string) => void;
   increaseQuantity: (productId: string) => void;
@@ -25,6 +25,10 @@ type CartStore = {
   clearCart: () => void;
 };
 
+function normalizeQuantity(quantity: number) {
+  return Number.isFinite(quantity) ? Math.max(0, Math.floor(quantity)) : 0;
+}
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set) => ({
@@ -32,30 +36,21 @@ export const useCartStore = create<CartStore>()(
 
       addItem: (product, quantity = 1) =>
         set((state) => {
-          if (product.stock <= 0) {
-            return state;
-          }
+          const stock = normalizeQuantity(product.stock);
+          const safeQuantity = Math.min(normalizeQuantity(quantity), stock);
 
-          const safeQuantity = Math.max(
-            1,
-            Math.min(quantity, product.stock),
-          );
+          if (stock <= 0 || safeQuantity <= 0) return state;
 
-          const existingItem = state.items.find(
-            (item) => item.id === product.id,
-          );
+          const existingItem = state.items.find((item) => item.id === product.id);
 
           if (existingItem) {
             return {
               items: state.items.map((item) =>
                 item.id === product.id
                   ? {
-                      ...item,
-                      stock: product.stock,
-                      quantity: Math.min(
-                        item.quantity + safeQuantity,
-                        product.stock,
-                      ),
+                      ...product,
+                      stock,
+                      quantity: Math.min(item.quantity + safeQuantity, stock),
                     }
                   : item,
               ),
@@ -63,34 +58,20 @@ export const useCartStore = create<CartStore>()(
           }
 
           return {
-            items: [
-              ...state.items,
-              {
-                ...product,
-                quantity: safeQuantity,
-              },
-            ],
+            items: [...state.items, { ...product, stock, quantity: safeQuantity }],
           };
         }),
 
       removeItem: (productId) =>
         set((state) => ({
-          items: state.items.filter(
-            (item) => item.id !== productId,
-          ),
+          items: state.items.filter((item) => item.id !== productId),
         })),
 
       increaseQuantity: (productId) =>
         set((state) => ({
           items: state.items.map((item) =>
             item.id === productId
-              ? {
-                  ...item,
-                  quantity: Math.min(
-                    item.quantity + 1,
-                    item.stock,
-                  ),
-                }
+              ? { ...item, quantity: Math.min(item.quantity + 1, item.stock) }
               : item,
           ),
         })),
@@ -100,40 +81,32 @@ export const useCartStore = create<CartStore>()(
           items: state.items
             .map((item) =>
               item.id === productId
-                ? {
-                    ...item,
-                    quantity: item.quantity - 1,
-                  }
+                ? { ...item, quantity: item.quantity - 1 }
                 : item,
             )
             .filter((item) => item.quantity > 0),
         })),
 
       setQuantity: (productId, quantity) =>
-        set((state) => ({
-          items: state.items
-            .map((item) =>
-              item.id === productId
-                ? {
-                    ...item,
-                    quantity: Math.min(
-                      Math.max(quantity, 0),
-                      item.stock,
-                    ),
-                  }
-                : item,
-            )
-            .filter((item) => item.quantity > 0),
-        })),
+        set((state) => {
+          if (!Number.isFinite(quantity)) return state;
 
-      clearCart: () => {
-        set({
-          items: [],
-        });
-      },
+          return {
+            items: state.items
+              .map((item) =>
+                item.id === productId
+                  ? { ...item, quantity: Math.min(normalizeQuantity(quantity), item.stock) }
+                  : item,
+              )
+              .filter((item) => item.quantity > 0),
+          };
+        }),
+
+      clearCart: () => set({ items: [] }),
     }),
     {
       name: "tce-shopping-cart",
+      partialize: (state) => ({ items: state.items }),
     },
   ),
 );
