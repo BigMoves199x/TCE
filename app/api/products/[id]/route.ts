@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import {
+  getAdminUser,
+  requireAdmin,
+} from "@/lib/require-admin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_DATABASE_INT = 2_147_483_647;
 
 type RouteContext = {
   params: Promise<{
@@ -14,12 +23,14 @@ const updateProductSchema = z
       .string()
       .trim()
       .min(2, "Product name must contain at least two characters")
+      .max(150, "Product name is too long")
       .optional(),
 
     slug: z
       .string()
       .trim()
       .min(2, "Slug must contain at least two characters")
+      .max(180, "Slug is too long")
       .regex(
         /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
         "Slug must contain lowercase letters, numbers and hyphens only",
@@ -30,6 +41,7 @@ const updateProductSchema = z
       .string()
       .trim()
       .min(10, "Description is too short")
+      .max(10000, "Description is too long")
       .optional(),
 
     // Price is stored in kobo.
@@ -37,12 +49,14 @@ const updateProductSchema = z
       .number()
       .int("Price must be a whole number in kobo")
       .positive("Price must be greater than zero")
+      .max(MAX_DATABASE_INT, "Price exceeds the supported limit")
       .optional(),
 
     category: z
       .string()
       .trim()
       .min(2, "Category is required")
+      .max(60, "Category is too long")
       .optional(),
 
     imageUrl: z
@@ -60,6 +74,7 @@ const updateProductSchema = z
       .number()
       .int("Stock must be a whole number")
       .min(0, "Stock cannot be negative")
+      .max(MAX_DATABASE_INT, "Stock exceeds the supported limit")
       .optional(),
 
     featured: z.boolean().optional(),
@@ -86,7 +101,16 @@ export async function GET(
       },
     });
 
-    if (!product) {
+    /*
+     * Draft and archived products are visible to administrators only.
+     * Everyone else gets the same 404 as for a missing product.
+     */
+    const isVisible =
+      product !== null &&
+      (product.status === "PUBLISHED" ||
+        (await getAdminUser()) !== null);
+
+    if (!product || !isVisible) {
       return NextResponse.json(
         {
           success: false,
@@ -122,6 +146,12 @@ export async function PATCH(
   context: RouteContext,
 ) {
   try {
+    const authorization = await requireAdmin();
+
+    if (!authorization.authorized) {
+      return authorization.response;
+    }
+
     const { id } = await context.params;
     const body: unknown = await request.json();
 
@@ -294,6 +324,12 @@ export async function DELETE(
   context: RouteContext,
 ) {
   try {
+    const authorization = await requireAdmin();
+
+    if (!authorization.authorized) {
+      return authorization.response;
+    }
+
     const { id } = await context.params;
 
     const existingProduct = await prisma.product.findUnique({

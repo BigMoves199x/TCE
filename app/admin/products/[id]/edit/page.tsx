@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import ProductForm from "@/app/components/ui/admin/ProductForm";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/require-admin";
 
 type EditProductPageProps = {
   params: Promise<{
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 export default async function EditProductPage({
   params,
 }: EditProductPageProps) {
+  await requireAdminPage();
+
   const { id } = await params;
 
   const product = await prisma.product.findUnique({
