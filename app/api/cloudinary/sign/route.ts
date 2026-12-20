@@ -1,6 +1,8 @@
 
 import { v2 as cloudinary } from "cloudinary";
 
+import { requireAdmin } from "@/lib/require-admin";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -11,8 +13,33 @@ cloudinary.config({
   secure: true,
 });
 
+const UPLOAD_FOLDER = "tce/products";
+
+/*
+ * Parameters that would let a signature target an existing asset
+ * (overwrite, rename or delete it) or send upload details to another
+ * server. Product uploads never need them, so they are never signed.
+ */
+const FORBIDDEN_PARAMS = [
+  "public_id",
+  "public_ids",
+  "from_public_id",
+  "to_public_id",
+  "overwrite",
+  "invalidate",
+  "notification_url",
+  "eager_notification_url",
+];
+
 export async function POST(request: Request) {
   try {
+    // Only administrators can upload product images.
+    const authorization = await requireAdmin();
+
+    if (!authorization.authorized) {
+      return authorization.response;
+    }
+
     const body = await request.json();
     const { paramsToSign } = body;
 
@@ -23,6 +50,21 @@ export async function POST(request: Request) {
     ) {
       return Response.json(
         { error: "Missing or invalid paramsToSign" },
+        { status: 400 },
+      );
+    }
+
+    const forbiddenParam = FORBIDDEN_PARAMS.find(
+      (param) => param in paramsToSign,
+    );
+
+    if (
+      forbiddenParam ||
+      ("folder" in paramsToSign &&
+        paramsToSign.folder !== UPLOAD_FOLDER)
+    ) {
+      return Response.json(
+        { error: "These upload parameters are not allowed" },
         { status: 400 },
       );
     }

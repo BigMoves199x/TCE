@@ -507,11 +507,6 @@ export async function POST(
     const body =
       (await request.json()) as ContactPayload;
 
-    console.log(
-      "CONTACT REQUEST:",
-      body,
-    );
-
     /* -----------------------------------------------------
        NORMALIZE FIELDS
     ----------------------------------------------------- */
@@ -586,26 +581,38 @@ export async function POST(
       );
 
     /* -----------------------------------------------------
-       DEBUG
+       LENGTH LIMITS
     ----------------------------------------------------- */
 
-    console.log(
-      "CONTACT NORMALIZED:",
-      {
-        formType,
-        name,
-        email,
-        phone,
-        company,
-        subject,
-        messageLength:
-          message.length,
-        projectType,
-        budget,
-        timeline,
-        referralSource,
-      },
-    );
+    const fieldLimits: Array<[string, number]> = [
+      [name, 120],
+      [email, 254],
+      [phone, 40],
+      [company, 150],
+      [subject, 200],
+      [message, 10000],
+      [projectType, 60],
+      [budget, 60],
+      [timeline, 60],
+      [referralSource, 200],
+    ];
+
+    if (
+      fieldLimits.some(
+        ([value, limit]) => value.length > limit,
+      )
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "One or more fields are too long. Please shorten them and try again.",
+        },
+        {
+          status: 400,
+        },
+      );
+    }
 
     /* -----------------------------------------------------
        BASIC VALIDATION

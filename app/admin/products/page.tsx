@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/require-admin";
 import ProductsTable from "@/app/components/ui/products/ProductTable";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProductsPage() {
+  await requireAdminPage();
+
   const products = await prisma.product.findMany({
     orderBy: {
       createdAt: "desc",

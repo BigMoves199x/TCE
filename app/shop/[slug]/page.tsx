@@ -13,6 +13,7 @@ import AddToCartButton from "@/app/components/ui/shop/AddToCartButton";
 import ProductCard from "@/app/components/ui/shop/ProductCard";
 import ProductGallery from "@/app/components/ui/shop/ProductGallery";
 import { prisma } from "@/lib/prisma";
+import { getAdminUser } from "@/lib/require-admin";
 
 type ProductPageProps = {
   params: Promise<{
@@ -51,9 +52,18 @@ export default async function ProductPage({
     notFound();
   }
 
+  // Draft and archived products are visible to administrators only.
+  if (
+    product.status !== "PUBLISHED" &&
+    !(await getAdminUser())
+  ) {
+    notFound();
+  }
+
   const relatedProducts = await prisma.product.findMany({
     where: {
       category: product.category,
+      status: "PUBLISHED",
       id: {
         not: product.id,
       },
