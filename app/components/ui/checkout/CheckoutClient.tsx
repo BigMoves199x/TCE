@@ -12,13 +12,15 @@ import {
   Pencil,
   ShieldCheck,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
   type CartProduct,
   useCartStore,
 } from "@/app/store/useCartStore";
+
+import { formatPrice } from "@/lib/format-price";
 
 export type CheckoutAddress = {
   id: string;
@@ -43,6 +45,9 @@ export default function CheckoutClient({
   addresses,
 }: CheckoutClientProps) {
   const router = useRouter();
+  const [hasMounted, setHasMounted] = useState(false);
+  const submitting = useRef(false);
+  useEffect(() => { setHasMounted(true); }, []);
 
   const items = useCartStore((state) => state.items);
 
@@ -83,7 +88,8 @@ export default function CheckoutClient({
   );
 
   async function handleContinue() {
-    if (!selectedAddressId) {
+    if (submitting.current) return;
+    if (!selectedAddress) {
       setCheckoutError(
         "Please select a delivery address.",
       );
@@ -96,12 +102,11 @@ export default function CheckoutClient({
     }
 
     setCheckoutError(null);
+    submitting.current = true;
     setIsCreatingCheckout(true);
+    let navigating = false;
 
     try {
-      console.log("CHECKOUT ADDRESS:", selectedAddressId);
-      console.log("CHECKOUT CART:", items);
-
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: {
@@ -131,29 +136,12 @@ export default function CheckoutClient({
       if (contentType?.includes("application/json")) {
         result = await response.json();
       } else {
-        const text = await response.text();
-
-        console.error(
-          "NON-JSON CHECKOUT RESPONSE:",
-          text,
-        );
-
         setCheckoutError(
           "The server returned an invalid checkout response.",
         );
 
         return;
       }
-
-      console.log(
-        "CHECKOUT STATUS:",
-        response.status,
-      );
-
-      console.log(
-        "CHECKOUT RESULT:",
-        result,
-      );
 
       if (!response.ok || !result.success) {
         setCheckoutError(
@@ -172,9 +160,8 @@ export default function CheckoutClient({
         return;
       }
 
-      router.push(
-        `/shop/checkout/${result.checkout.id}`,
-      );
+      router.push(`/shop/checkout/${encodeURIComponent(result.checkout.id)}`);
+      navigating = true;
     } catch (error) {
       console.error("CHECKOUT ERROR:", error);
 
@@ -182,14 +169,21 @@ export default function CheckoutClient({
         "Something went wrong while preparing your checkout.",
       );
     } finally {
-      setIsCreatingCheckout(false);
+      if (!navigating) {
+        submitting.current = false;
+        setIsCreatingCheckout(false);
+      }
     }
+  }
+
+  if (!hasMounted) {
+    return <div role="status" className="flex min-h-[40vh] items-center justify-center gap-3"><Loader2 className="size-5 animate-spin" /> Loading checkout…</div>;
   }
 
   if (items.length === 0) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center rounded-[2rem] border border-dashed border-white/15 bg-white/[0.025] px-6 text-center">
-        <div className="grid size-14 place-items-center rounded-full bg-[#03CEA4]/10 text-[#03CEA4]">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center rounded-[2rem] border border-dashed border-[#07111F]/15 bg-white/40 px-6 text-center">
+        <div className="grid size-14 place-items-center rounded-full bg-[#03CEA4]/10 text-[#087C65]">
           <Package className="size-6" />
         </div>
 
@@ -197,7 +191,7 @@ export default function CheckoutClient({
           Your cart is empty
         </h1>
 
-        <p className="mt-2 max-w-md text-sm leading-6 text-white/45">
+        <p className="mt-2 max-w-md text-sm leading-6 text-[#07111F]/45">
           Add a product before continuing to checkout.
         </p>
 
@@ -217,10 +211,10 @@ export default function CheckoutClient({
       {/* LEFT */}
       <div>
         {/* ADDRESS */}
-        <section className="rounded-[2rem] border border-white/10 bg-white/[0.035] p-5 sm:p-7">
+        <section className="rounded-[2rem] border border-[#07111F]/10 bg-white/60 p-5 sm:p-7">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#03CEA4]">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#087C65]">
                 Step 1
               </p>
 
@@ -228,15 +222,15 @@ export default function CheckoutClient({
                 Delivery address
               </h2>
 
-              <p className="mt-2 text-sm leading-6 text-white/45">
+              <p className="mt-2 text-sm leading-6 text-[#07111F]/45">
                 Choose where you want this order
                 delivered.
               </p>
             </div>
 
             <Link
-              href="/account/addresses"
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/10 px-4 text-xs font-medium text-white/55 transition hover:border-[#03CEA4]/30 hover:text-[#03CEA4]"
+              href="/account/addresses?callbackUrl=%2Fshop%2Fcheckout"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#07111F]/10 px-4 text-xs font-medium text-[#07111F]/55 transition hover:border-[#03CEA4]/30 hover:text-[#087C65]"
             >
               <Pencil className="size-3.5" />
               Manage addresses
@@ -252,6 +246,8 @@ export default function CheckoutClient({
                 <button
                   key={address.id}
                   type="button"
+                  aria-pressed={selected}
+                  disabled={isCreatingCheckout}
                   onClick={() => {
                     setSelectedAddressId(address.id);
                     setCheckoutError(null);
@@ -259,7 +255,7 @@ export default function CheckoutClient({
                   className={`w-full rounded-[1.5rem] border p-5 text-left transition ${
                     selected
                       ? "border-[#03CEA4]/45 bg-[#03CEA4]/[0.07]"
-                      : "border-white/10 bg-white/[0.025] hover:border-white/20"
+                      : "border-[#07111F]/10 bg-white/40 hover:border-[#07111F]/20"
                   }`}
                 >
                   <div className="flex items-start gap-4">
@@ -267,7 +263,7 @@ export default function CheckoutClient({
                       className={`mt-0.5 grid size-10 shrink-0 place-items-center rounded-full ${
                         selected
                           ? "bg-[#03CEA4] text-[#07111f]"
-                          : "bg-white/5 text-white/40"
+                          : "bg-[#07111F]/5 text-[#07111F]/40"
                       }`}
                     >
                       {selected ? (
@@ -279,23 +275,23 @@ export default function CheckoutClient({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold text-white">
+                        <h3 className="font-semibold text-[#07111F]">
                           {address.label}
                         </h3>
 
                         {address.isDefault && (
-                          <span className="rounded-full bg-[#EAC435]/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#EAC435]">
+                          <span className="rounded-full bg-[#EAC435]/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#806500]">
                             Default
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-3 text-sm font-medium text-white/75">
+                      <p className="mt-3 text-sm font-medium text-[#07111F]/75">
                         {address.firstName}{" "}
                         {address.lastName}
                       </p>
 
-                      <div className="mt-1 text-sm leading-6 text-white/45">
+                      <div className="mt-1 text-sm leading-6 text-[#07111F]/45">
                         <p>{address.address1}</p>
 
                         {address.address2 && (
@@ -327,8 +323,8 @@ export default function CheckoutClient({
         </section>
 
         {/* PRODUCTS */}
-        <section className="mt-6 rounded-[2rem] border border-white/10 bg-white/[0.035] p-5 sm:p-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#EAC435]">
+        <section className="mt-6 rounded-[2rem] border border-[#07111F]/10 bg-white/60 p-5 sm:p-7">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#806500]">
             Step 2
           </p>
 
@@ -336,7 +332,7 @@ export default function CheckoutClient({
             Review your items
           </h2>
 
-          <div className="mt-7 divide-y divide-white/[0.08]">
+          <div className="mt-7 divide-y divide-[#07111F]/[0.08]">
             {items.map((item) => (
               <CheckoutItem
                 key={item.id}
@@ -348,9 +344,9 @@ export default function CheckoutClient({
       </div>
 
       {/* RIGHT */}
-      <aside className="lg:sticky lg:top-8 lg:self-start">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-6 shadow-2xl shadow-black/20 backdrop-blur-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#03CEA4]">
+      <aside className="lg:sticky lg:top-[102px] lg:self-start">
+        <div className="rounded-[2rem] border border-[#07111F]/10 bg-white/70 p-6 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#087C65]">
             Order summary
           </p>
 
@@ -371,20 +367,20 @@ export default function CheckoutClient({
             />
           </div>
 
-          <div className="my-6 h-px bg-white/[0.08]" />
+          <div className="my-6 h-px bg-[#07111F]/10" />
 
           <div className="flex items-end justify-between gap-5">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-white/35">
-                Total
+              <p className="text-xs uppercase tracking-[0.18em] text-[#07111F]/35">
+                Estimated total
               </p>
 
-              <p className="mt-1 text-xs text-white/35">
+              <p className="mt-1 text-xs text-[#07111F]/35">
                 Excluding delivery
               </p>
             </div>
 
-            <p className="text-2xl font-semibold text-[#03CEA4]">
+            <p className="text-2xl font-semibold text-[#087C65]">
               {formatPrice(subtotal)}
             </p>
           </div>
@@ -393,7 +389,7 @@ export default function CheckoutClient({
           {checkoutError && (
             <div
               role="alert"
-              className="mt-6 rounded-2xl border border-[#FB4D3D]/25 bg-[#FB4D3D]/10 px-4 py-3 text-sm leading-6 text-red-200"
+              className="mt-6 rounded-2xl border border-[#FB4D3D]/25 bg-[#FB4D3D]/10 px-4 py-3 text-sm leading-6 text-red-700"
             >
               {checkoutError}
             </div>
@@ -422,10 +418,10 @@ export default function CheckoutClient({
             )}
           </button>
 
-          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#03CEA4]" />
+          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#07111F]/[0.08] bg-white/40 p-4">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#087C65]" />
 
-            <p className="text-xs leading-5 text-white/40">
+            <p className="text-xs leading-5 text-[#07111F]/40">
               Your delivery selection and cart will be
               validated again before payment.
             </p>
@@ -433,7 +429,7 @@ export default function CheckoutClient({
 
           <Link
             href="/shop/cart"
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 text-xs font-medium text-white/40 transition hover:text-white"
+            className="mt-5 inline-flex w-full items-center justify-center gap-2 text-xs font-medium text-[#07111F]/40 transition hover:text-[#07111F]"
           >
             <ArrowLeft className="size-3.5" />
             Return to cart
@@ -455,14 +451,14 @@ function CheckoutItem({
 }: CheckoutItemProps) {
   return (
     <article className="flex gap-4 py-5 first:pt-0 last:pb-0">
-      <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-white/5">
-        <Image
+      <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-[#07111F]/5">
+        {item.imageUrl ? <Image
           src={item.imageUrl}
           alt={item.name}
           fill
           sizes="80px"
           className="object-cover"
-        />
+        /> : <div className="grid h-full place-items-center"><Package className="size-6 text-[#07111F]/40" /></div>}
 
         <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-[#07111f] text-[10px] font-semibold text-white">
           {item.quantity}
@@ -470,15 +466,15 @@ function CheckoutItem({
       </div>
 
       <div className="min-w-0 flex-1">
-        <h3 className="truncate font-medium text-white">
+        <h3 className="truncate font-medium text-[#07111F]">
           {item.name}
         </h3>
 
-        <p className="mt-1 text-xs text-white/35">
+        <p className="mt-1 text-xs text-[#07111F]/35">
           Quantity: {item.quantity}
         </p>
 
-        <p className="mt-3 text-sm font-semibold text-[#03CEA4]">
+        <p className="mt-3 text-sm font-semibold text-[#087C65]">
           {formatPrice(
             item.price * item.quantity,
           )}
@@ -499,22 +495,13 @@ function SummaryRow({
 }: SummaryRowProps) {
   return (
     <div className="flex items-center justify-between gap-5">
-      <span className="text-white/45">
+      <span className="text-[#07111F]/45">
         {label}
       </span>
 
-      <span className="font-medium text-white/75">
+      <span className="font-medium text-[#07111F]/75">
         {value}
       </span>
     </div>
   );
-}
-
-function formatPrice(priceInKobo: number) {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(priceInKobo / 100);
 }

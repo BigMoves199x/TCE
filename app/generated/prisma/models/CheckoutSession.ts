@@ -287,6 +287,7 @@ export type CheckoutSessionWhereInput = {
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   address?: Prisma.XOR<Prisma.AddressScalarRelationFilter, Prisma.AddressWhereInput>
   items?: Prisma.CheckoutItemListRelationFilter
+  order?: Prisma.XOR<Prisma.OrderNullableScalarRelationFilter, Prisma.OrderWhereInput> | null
 }
 
 export type CheckoutSessionOrderByWithRelationInput = {
@@ -305,6 +306,7 @@ export type CheckoutSessionOrderByWithRelationInput = {
   user?: Prisma.UserOrderByWithRelationInput
   address?: Prisma.AddressOrderByWithRelationInput
   items?: Prisma.CheckoutItemOrderByRelationAggregateInput
+  order?: Prisma.OrderOrderByWithRelationInput
 }
 
 export type CheckoutSessionWhereUniqueInput = Prisma.AtLeast<{
@@ -326,6 +328,7 @@ export type CheckoutSessionWhereUniqueInput = Prisma.AtLeast<{
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   address?: Prisma.XOR<Prisma.AddressScalarRelationFilter, Prisma.AddressWhereInput>
   items?: Prisma.CheckoutItemListRelationFilter
+  order?: Prisma.XOR<Prisma.OrderNullableScalarRelationFilter, Prisma.OrderWhereInput> | null
 }, "id">
 
 export type CheckoutSessionOrderByWithAggregationInput = {
@@ -380,6 +383,7 @@ export type CheckoutSessionCreateInput = {
   user: Prisma.UserCreateNestedOneWithoutCheckoutSessionsInput
   address: Prisma.AddressCreateNestedOneWithoutCheckoutSessionsInput
   items?: Prisma.CheckoutItemCreateNestedManyWithoutCheckoutSessionInput
+  order?: Prisma.OrderCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionUncheckedCreateInput = {
@@ -396,6 +400,7 @@ export type CheckoutSessionUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.CheckoutItemUncheckedCreateNestedManyWithoutCheckoutSessionInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionUpdateInput = {
@@ -412,6 +417,7 @@ export type CheckoutSessionUpdateInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutCheckoutSessionsNestedInput
   address?: Prisma.AddressUpdateOneRequiredWithoutCheckoutSessionsNestedInput
   items?: Prisma.CheckoutItemUpdateManyWithoutCheckoutSessionNestedInput
+  order?: Prisma.OrderUpdateOneWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionUncheckedUpdateInput = {
@@ -428,6 +434,7 @@ export type CheckoutSessionUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.CheckoutItemUncheckedUpdateManyWithoutCheckoutSessionNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionCreateManyInput = {
@@ -547,6 +554,11 @@ export type CheckoutSessionScalarRelationFilter = {
   isNot?: Prisma.CheckoutSessionWhereInput
 }
 
+export type CheckoutSessionNullableScalarRelationFilter = {
+  is?: Prisma.CheckoutSessionWhereInput | null
+  isNot?: Prisma.CheckoutSessionWhereInput | null
+}
+
 export type CheckoutSessionCreateNestedManyWithoutUserInput = {
   create?: Prisma.XOR<Prisma.CheckoutSessionCreateWithoutUserInput, Prisma.CheckoutSessionUncheckedCreateWithoutUserInput> | Prisma.CheckoutSessionCreateWithoutUserInput[] | Prisma.CheckoutSessionUncheckedCreateWithoutUserInput[]
   connectOrCreate?: Prisma.CheckoutSessionCreateOrConnectWithoutUserInput | Prisma.CheckoutSessionCreateOrConnectWithoutUserInput[]
@@ -653,6 +665,22 @@ export type CheckoutSessionUpdateOneRequiredWithoutItemsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CheckoutSessionUpdateToOneWithWhereWithoutItemsInput, Prisma.CheckoutSessionUpdateWithoutItemsInput>, Prisma.CheckoutSessionUncheckedUpdateWithoutItemsInput>
 }
 
+export type CheckoutSessionCreateNestedOneWithoutOrderInput = {
+  create?: Prisma.XOR<Prisma.CheckoutSessionCreateWithoutOrderInput, Prisma.CheckoutSessionUncheckedCreateWithoutOrderInput>
+  connectOrCreate?: Prisma.CheckoutSessionCreateOrConnectWithoutOrderInput
+  connect?: Prisma.CheckoutSessionWhereUniqueInput
+}
+
+export type CheckoutSessionUpdateOneWithoutOrderNestedInput = {
+  create?: Prisma.XOR<Prisma.CheckoutSessionCreateWithoutOrderInput, Prisma.CheckoutSessionUncheckedCreateWithoutOrderInput>
+  connectOrCreate?: Prisma.CheckoutSessionCreateOrConnectWithoutOrderInput
+  upsert?: Prisma.CheckoutSessionUpsertWithoutOrderInput
+  disconnect?: Prisma.CheckoutSessionWhereInput | boolean
+  delete?: Prisma.CheckoutSessionWhereInput | boolean
+  connect?: Prisma.CheckoutSessionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CheckoutSessionUpdateToOneWithWhereWithoutOrderInput, Prisma.CheckoutSessionUpdateWithoutOrderInput>, Prisma.CheckoutSessionUncheckedUpdateWithoutOrderInput>
+}
+
 export type CheckoutSessionCreateWithoutUserInput = {
   id?: string
   status?: $Enums.CheckoutStatus
@@ -666,6 +694,7 @@ export type CheckoutSessionCreateWithoutUserInput = {
   updatedAt?: Date | string
   address: Prisma.AddressCreateNestedOneWithoutCheckoutSessionsInput
   items?: Prisma.CheckoutItemCreateNestedManyWithoutCheckoutSessionInput
+  order?: Prisma.OrderCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionUncheckedCreateWithoutUserInput = {
@@ -681,6 +710,7 @@ export type CheckoutSessionUncheckedCreateWithoutUserInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.CheckoutItemUncheckedCreateNestedManyWithoutCheckoutSessionInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionCreateOrConnectWithoutUserInput = {
@@ -740,6 +770,7 @@ export type CheckoutSessionCreateWithoutAddressInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCheckoutSessionsInput
   items?: Prisma.CheckoutItemCreateNestedManyWithoutCheckoutSessionInput
+  order?: Prisma.OrderCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionUncheckedCreateWithoutAddressInput = {
@@ -755,6 +786,7 @@ export type CheckoutSessionUncheckedCreateWithoutAddressInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.CheckoutItemUncheckedCreateNestedManyWithoutCheckoutSessionInput
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionCreateOrConnectWithoutAddressInput = {
@@ -796,6 +828,7 @@ export type CheckoutSessionCreateWithoutItemsInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutCheckoutSessionsInput
   address: Prisma.AddressCreateNestedOneWithoutCheckoutSessionsInput
+  order?: Prisma.OrderCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionUncheckedCreateWithoutItemsInput = {
@@ -811,6 +844,7 @@ export type CheckoutSessionUncheckedCreateWithoutItemsInput = {
   expiresAt: Date | string
   createdAt?: Date | string
   updatedAt?: Date | string
+  order?: Prisma.OrderUncheckedCreateNestedOneWithoutCheckoutSessionInput
 }
 
 export type CheckoutSessionCreateOrConnectWithoutItemsInput = {
@@ -842,6 +876,7 @@ export type CheckoutSessionUpdateWithoutItemsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCheckoutSessionsNestedInput
   address?: Prisma.AddressUpdateOneRequiredWithoutCheckoutSessionsNestedInput
+  order?: Prisma.OrderUpdateOneWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionUncheckedUpdateWithoutItemsInput = {
@@ -857,6 +892,87 @@ export type CheckoutSessionUncheckedUpdateWithoutItemsInput = {
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  order?: Prisma.OrderUncheckedUpdateOneWithoutCheckoutSessionNestedInput
+}
+
+export type CheckoutSessionCreateWithoutOrderInput = {
+  id?: string
+  status?: $Enums.CheckoutStatus
+  subtotal: number
+  shipping?: number
+  discount?: number
+  total: number
+  shippingMethod?: $Enums.ShippingMethod | null
+  expiresAt: Date | string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutCheckoutSessionsInput
+  address: Prisma.AddressCreateNestedOneWithoutCheckoutSessionsInput
+  items?: Prisma.CheckoutItemCreateNestedManyWithoutCheckoutSessionInput
+}
+
+export type CheckoutSessionUncheckedCreateWithoutOrderInput = {
+  id?: string
+  userId: string
+  addressId: string
+  status?: $Enums.CheckoutStatus
+  subtotal: number
+  shipping?: number
+  discount?: number
+  total: number
+  shippingMethod?: $Enums.ShippingMethod | null
+  expiresAt: Date | string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.CheckoutItemUncheckedCreateNestedManyWithoutCheckoutSessionInput
+}
+
+export type CheckoutSessionCreateOrConnectWithoutOrderInput = {
+  where: Prisma.CheckoutSessionWhereUniqueInput
+  create: Prisma.XOR<Prisma.CheckoutSessionCreateWithoutOrderInput, Prisma.CheckoutSessionUncheckedCreateWithoutOrderInput>
+}
+
+export type CheckoutSessionUpsertWithoutOrderInput = {
+  update: Prisma.XOR<Prisma.CheckoutSessionUpdateWithoutOrderInput, Prisma.CheckoutSessionUncheckedUpdateWithoutOrderInput>
+  create: Prisma.XOR<Prisma.CheckoutSessionCreateWithoutOrderInput, Prisma.CheckoutSessionUncheckedCreateWithoutOrderInput>
+  where?: Prisma.CheckoutSessionWhereInput
+}
+
+export type CheckoutSessionUpdateToOneWithWhereWithoutOrderInput = {
+  where?: Prisma.CheckoutSessionWhereInput
+  data: Prisma.XOR<Prisma.CheckoutSessionUpdateWithoutOrderInput, Prisma.CheckoutSessionUncheckedUpdateWithoutOrderInput>
+}
+
+export type CheckoutSessionUpdateWithoutOrderInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCheckoutStatusFieldUpdateOperationsInput | $Enums.CheckoutStatus
+  subtotal?: Prisma.IntFieldUpdateOperationsInput | number
+  shipping?: Prisma.IntFieldUpdateOperationsInput | number
+  discount?: Prisma.IntFieldUpdateOperationsInput | number
+  total?: Prisma.IntFieldUpdateOperationsInput | number
+  shippingMethod?: Prisma.NullableEnumShippingMethodFieldUpdateOperationsInput | $Enums.ShippingMethod | null
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutCheckoutSessionsNestedInput
+  address?: Prisma.AddressUpdateOneRequiredWithoutCheckoutSessionsNestedInput
+  items?: Prisma.CheckoutItemUpdateManyWithoutCheckoutSessionNestedInput
+}
+
+export type CheckoutSessionUncheckedUpdateWithoutOrderInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  addressId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCheckoutStatusFieldUpdateOperationsInput | $Enums.CheckoutStatus
+  subtotal?: Prisma.IntFieldUpdateOperationsInput | number
+  shipping?: Prisma.IntFieldUpdateOperationsInput | number
+  discount?: Prisma.IntFieldUpdateOperationsInput | number
+  total?: Prisma.IntFieldUpdateOperationsInput | number
+  shippingMethod?: Prisma.NullableEnumShippingMethodFieldUpdateOperationsInput | $Enums.ShippingMethod | null
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.CheckoutItemUncheckedUpdateManyWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionCreateManyUserInput = {
@@ -886,6 +1002,7 @@ export type CheckoutSessionUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   address?: Prisma.AddressUpdateOneRequiredWithoutCheckoutSessionsNestedInput
   items?: Prisma.CheckoutItemUpdateManyWithoutCheckoutSessionNestedInput
+  order?: Prisma.OrderUpdateOneWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionUncheckedUpdateWithoutUserInput = {
@@ -901,6 +1018,7 @@ export type CheckoutSessionUncheckedUpdateWithoutUserInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.CheckoutItemUncheckedUpdateManyWithoutCheckoutSessionNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionUncheckedUpdateManyWithoutUserInput = {
@@ -944,6 +1062,7 @@ export type CheckoutSessionUpdateWithoutAddressInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutCheckoutSessionsNestedInput
   items?: Prisma.CheckoutItemUpdateManyWithoutCheckoutSessionNestedInput
+  order?: Prisma.OrderUpdateOneWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionUncheckedUpdateWithoutAddressInput = {
@@ -959,6 +1078,7 @@ export type CheckoutSessionUncheckedUpdateWithoutAddressInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.CheckoutItemUncheckedUpdateManyWithoutCheckoutSessionNestedInput
+  order?: Prisma.OrderUncheckedUpdateOneWithoutCheckoutSessionNestedInput
 }
 
 export type CheckoutSessionUncheckedUpdateManyWithoutAddressInput = {
@@ -1022,6 +1142,7 @@ export type CheckoutSessionSelect<ExtArgs extends runtime.Types.Extensions.Inter
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   address?: boolean | Prisma.AddressDefaultArgs<ExtArgs>
   items?: boolean | Prisma.CheckoutSession$itemsArgs<ExtArgs>
+  order?: boolean | Prisma.CheckoutSession$orderArgs<ExtArgs>
   _count?: boolean | Prisma.CheckoutSessionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["checkoutSession"]>
 
@@ -1079,6 +1200,7 @@ export type CheckoutSessionInclude<ExtArgs extends runtime.Types.Extensions.Inte
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   address?: boolean | Prisma.AddressDefaultArgs<ExtArgs>
   items?: boolean | Prisma.CheckoutSession$itemsArgs<ExtArgs>
+  order?: boolean | Prisma.CheckoutSession$orderArgs<ExtArgs>
   _count?: boolean | Prisma.CheckoutSessionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CheckoutSessionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1096,6 +1218,7 @@ export type $CheckoutSessionPayload<ExtArgs extends runtime.Types.Extensions.Int
     user: Prisma.$UserPayload<ExtArgs>
     address: Prisma.$AddressPayload<ExtArgs>
     items: Prisma.$CheckoutItemPayload<ExtArgs>[]
+    order: Prisma.$OrderPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1507,6 +1630,7 @@ export interface Prisma__CheckoutSessionClient<T, Null = never, ExtArgs extends 
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   address<T extends Prisma.AddressDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AddressDefaultArgs<ExtArgs>>): Prisma.Prisma__AddressClient<runtime.Types.Result.GetResult<Prisma.$AddressPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   items<T extends Prisma.CheckoutSession$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CheckoutSession$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CheckoutItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  order<T extends Prisma.CheckoutSession$orderArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CheckoutSession$orderArgs<ExtArgs>>): Prisma.Prisma__OrderClient<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1970,6 +2094,25 @@ export type CheckoutSession$itemsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.CheckoutItemScalarFieldEnum | Prisma.CheckoutItemScalarFieldEnum[]
+}
+
+/**
+ * CheckoutSession.order
+ */
+export type CheckoutSession$orderArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Order
+   */
+  select?: Prisma.OrderSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Order
+   */
+  omit?: Prisma.OrderOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrderInclude<ExtArgs> | null
+  where?: Prisma.OrderWhereInput
 }
 
 /**

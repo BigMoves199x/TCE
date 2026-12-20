@@ -397,21 +397,7 @@ export default function ObserverShowcase() {
 
       <div className={`relative mx-auto flex w-full max-w-[1500px] flex-col px-5 sm:px-10 lg:px-16 xl:px-20 ${isEnhanced ? "h-[100svh] pt-28 pb-7" : "py-16 sm:py-24"}`}>
 
-        {/* HEADER */}
-        <header className="relative z-20 flex shrink-0 items-center justify-between gap-4 border-b border-[#07111F]/10 pb-5">
-
-          <div className="flex items-center gap-2.5">
-            <span className="size-2 rounded-full bg-[#03CEA4]" />
-            <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#07111F]/65 sm:text-[10px] sm:tracking-[0.24em]">
-              The Creative Explorer
-            </span>
-          </div>
-
-          <span className="text-right text-[9px] font-semibold uppercase tracking-[0.15em] text-[#07111F]/55 sm:text-[10px] sm:tracking-[0.2em]">
-            An idea takes shape
-          </span>
-
-        </header>
+    
 
         {/* CREATIVE JOURNEY */}
         <div className={`relative w-full ${isEnhanced ? "min-h-0 flex-1" : "flex flex-col gap-5 py-6"}`}>

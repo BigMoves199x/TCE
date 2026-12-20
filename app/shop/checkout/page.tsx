@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ArrowLeft, ShoppingBag } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ShieldCheck,
+} from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
@@ -12,24 +16,20 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Checkout | The Creative Explorer",
-  description:
-    "Review your TCE order and delivery information.",
+  description: "Review your TCE order and delivery information.",
 };
 
 export default async function CheckoutPage() {
   const session = await auth();
 
   if (!session?.user?.id) {
-    redirect(
-      "/sign-in?callbackUrl=/shop/checkout",
-    );
+    redirect("/sign-in?callbackUrl=%2Fshop%2Fcheckout");
   }
 
   const addresses = await prisma.address.findMany({
     where: {
       userId: session.user.id,
     },
-
     select: {
       id: true,
       label: true,
@@ -44,25 +44,18 @@ export default async function CheckoutPage() {
       postalCode: true,
       isDefault: true,
     },
-
     orderBy: [
-      {
-        isDefault: "desc",
-      },
-      {
-        createdAt: "desc",
-      },
+      { isDefault: "desc" },
+      { createdAt: "desc" },
     ],
   });
 
   if (addresses.length === 0) {
-    redirect(
-      "/account/addresses?callbackUrl=/shop/checkout",
-    );
+    redirect("/account/addresses?callbackUrl=%2Fshop%2Fcheckout");
   }
 
-  const checkoutAddresses: CheckoutAddress[] =
-    addresses.map((address) => ({
+  const checkoutAddresses: CheckoutAddress[] = addresses.map(
+    (address) => ({
       id: address.id,
       label: address.label,
       firstName: address.firstName,
@@ -75,50 +68,95 @@ export default async function CheckoutPage() {
       state: address.state,
       postalCode: address.postalCode,
       isDefault: address.isDefault,
-    }));
+    }),
+  );
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#07111f] px-5 py-8 text-white sm:px-8 lg:px-10">
-      <div className="pointer-events-none absolute -left-40 top-32 size-[420px] rounded-full bg-[#03CEA4]/10 blur-[150px]" />
+    <main className="relative min-h-screen bg-[#F7F3EA] text-[#07111F]">
+      <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 lg:px-14 lg:py-14">
 
-      <div className="pointer-events-none absolute -right-40 bottom-10 size-[420px] rounded-full bg-[#FB4D3D]/10 blur-[150px]" />
-
-      <div className="relative mx-auto max-w-7xl">
-        <header className="flex items-center justify-between gap-5">
+        {/* Top navigation */}
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <Link
             href="/shop/cart"
-            className="inline-flex items-center gap-2 text-sm text-white/45 transition hover:text-white"
+            className="inline-flex items-center gap-2 text-sm text-[#07111F]/60 transition hover:text-[#07111F]"
           >
             <ArrowLeft className="size-4" />
             Back to cart
           </Link>
 
-          <div className="flex items-center gap-2 text-xs text-white/35">
-            <ShoppingBag className="size-3.5 text-[#03CEA4]" />
-            Secure checkout
+          <div className="flex items-center gap-2 text-xs text-[#07111F]/60">
+            <ShieldCheck className="size-4 text-[#03CEA4]" />
+            Checkout
           </div>
         </header>
 
-        <div className="mt-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#03CEA4]">
+        {/* Checkout heading */}
+        <div className="mt-9 border-b border-[#07111F]/10 pb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#07111F]/50">
             The Creative Explorer
           </p>
 
-          <h1 className="mt-4 font-abril text-4xl tracking-tight sm:text-5xl">
-            Complete your order.
+          <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+            Complete your order
+            <span className="text-[#CA1551]">.</span>
           </h1>
 
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/45">
+          <p className="mt-4 max-w-xl text-sm leading-7 text-[#07111F]/60">
             Confirm your delivery address and review your
             items before continuing.
           </p>
         </div>
 
-        <section className="mt-10">
-          <CheckoutClient
-            addresses={checkoutAddresses}
-          />
+        {/* Checkout progress */}
+        <div className="mt-7 flex items-center gap-3 sm:gap-5">
+          <Link
+            href="/shop/cart"
+            className="flex items-center gap-2 text-xs font-medium sm:text-sm"
+          >
+            <span className="grid size-7 place-items-center rounded-full bg-[#03CEA4]/20">
+              <Check className="size-3.5" />
+            </span>
+            Cart
+          </Link>
+
+          <div className="h-px w-6 bg-[#07111F]/15 sm:w-12" />
+
+          <div
+            aria-current="step"
+            className="flex items-center gap-2 text-xs font-semibold sm:text-sm"
+          >
+            <span className="grid size-7 place-items-center rounded-full bg-[#07111F] text-xs text-white">
+              2
+            </span>
+            Checkout
+          </div>
+
+          <div className="h-px w-6 bg-[#07111F]/15 sm:w-12" />
+
+          <div className="flex items-center gap-2 text-xs text-[#07111F]/40 sm:text-sm">
+            <span className="grid size-7 place-items-center rounded-full border border-[#07111F]/15">
+              3
+            </span>
+            Payment
+          </div>
+        </div>
+
+        {/* Checkout content */}
+        <section className="mt-9">
+          <CheckoutClient addresses={checkoutAddresses} />
         </section>
+
+        {/* Footer */}
+        <footer className="mt-16 border-t border-[#07111F]/10 pt-8 text-center">
+          <p className="text-sm font-semibold">
+            Explore Creativity. Build Innovation.
+          </p>
+
+          <p className="mt-2 text-xs text-[#07111F]/45">
+            The Creative Explorer
+          </p>
+        </footer>
       </div>
     </main>
   );

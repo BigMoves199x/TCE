@@ -1,14 +1,20 @@
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   MapPin,
   Package,
+  Clock3,
+  ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { formatPrice } from "@/lib/format-price";
 
 type CheckoutSessionPageProps = {
   params: Promise<{
@@ -25,114 +31,188 @@ export const metadata = {
 export default async function CheckoutSessionPage({
   params,
 }: CheckoutSessionPageProps) {
+  const { id } = await params;
   const session = await auth();
 
   if (!session?.user?.id) {
-    redirect("/sign-in?callbackUrl=/shop/checkout");
+    redirect(
+      `/sign-in?callbackUrl=${encodeURIComponent(
+        `/shop/checkout/${id}`,
+      )}`,
+    );
   }
 
-  const { id } = await params;
-
-  const checkout =
-    await prisma.checkoutSession.findFirst({
-      where: {
-        id,
-        userId: session.user.id,
-      },
-
-      include: {
-        address: true,
-        items: true,
-      },
-    });
+  const checkout = await prisma.checkoutSession.findFirst({
+    where: {
+      id,
+      userId: session.user.id,
+    },
+    include: {
+      address: true,
+      items: true,
+    },
+  });
 
   if (!checkout) {
     notFound();
   }
 
   const expired =
+    checkout.status === "EXPIRED" ||
+    checkout.expiresAt.getTime() <= Date.now();
+
+  if (
     checkout.status !== "ACTIVE" ||
-    checkout.expiresAt < new Date();
+    expired
+  ) {
+    const completed = checkout.status === "COMPLETED";
+    const cancelled = checkout.status === "CANCELLED";
 
-  if (expired) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07111f] px-5 text-white">
-        <div className="w-full max-w-lg rounded-[2rem] border border-white/10 bg-white/[0.04] p-8 text-center">
-          <Package className="mx-auto size-9 text-[#EAC435]" />
+      <main className="flex min-h-[80vh] items-center justify-center bg-[#F7F3EA] px-5 text-[#07111F]">
+        <div className="w-full max-w-lg rounded-3xl border border-[#07111F]/10 bg-white/70 p-8 text-center sm:p-12">
 
-          <h1 className="mt-5 text-3xl font-semibold">
-            Checkout expired
+          <div className="mx-auto grid size-20 place-items-center rounded-full bg-[#EAC435]/20">
+            {completed ? (
+              <CheckCircle2 className="size-8" />
+            ) : (
+              <Clock3 className="size-8" />
+            )}
+          </div>
+
+          <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+            {completed
+              ? "Checkout completed."
+              : cancelled
+                ? "Checkout cancelled."
+                : "Checkout expired."}
           </h1>
 
-          <p className="mt-3 text-sm leading-7 text-white/45">
-            This checkout session is no longer active.
-            Return to your cart to start again.
+          <p className="mt-4 text-sm leading-7 text-[#07111F]/60">
+            {completed
+              ? "Visit your account to review your orders."
+              : "This checkout session is no longer active. Return to your cart to start again."}
           </p>
 
           <Link
-            href="/shop/cart"
-            className="mt-7 inline-flex min-h-12 items-center justify-center rounded-full bg-[#03CEA4] px-6 text-sm font-semibold text-[#07111f]"
+            href={
+              completed
+                ? "/account/orders"
+                : "/shop/cart"
+            }
+            className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#07111F] px-7 text-sm font-semibold text-white transition hover:bg-[#345995]"
           >
-            Return to cart
+            {completed ? "View orders" : "Return to cart"}
+            <ArrowRight className="size-4" />
           </Link>
         </div>
       </main>
     );
   }
 
+  const deliverySelected =
+    checkout.shippingMethod !== null;
+
+  const itemCount = checkout.items.reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+
+  const expirationTime =
+    checkout.expiresAt.toLocaleTimeString("en-NG", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Africa/Lagos",
+    });
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#07111f] px-5 py-8 text-white sm:px-8 lg:px-10">
-      <div className="pointer-events-none absolute -left-40 top-20 size-[420px] rounded-full bg-[#03CEA4]/10 blur-[150px]" />
+    <main className="min-h-screen bg-[#F7F3EA] text-[#07111F]">
+      <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 lg:px-14 lg:py-14">
 
-      <div className="pointer-events-none absolute -right-40 bottom-10 size-[420px] rounded-full bg-[#FB4D3D]/10 blur-[150px]" />
+        {/* Navigation */}
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <Link
+            href="/shop/checkout"
+            className="inline-flex items-center gap-2 text-sm text-[#07111F]/60 transition hover:text-[#07111F]"
+          >
+            <ArrowLeft className="size-4" />
+            Back to checkout
+          </Link>
 
-      <div className="relative mx-auto max-w-6xl">
-        <Link
-          href="/shop/checkout"
-          className="inline-flex items-center gap-2 text-sm text-white/45 transition hover:text-white"
-        >
-          <ArrowLeft className="size-4" />
-          Back to checkout
-        </Link>
-
-        <header className="mt-10">
-          <div className="grid size-12 place-items-center rounded-full bg-[#03CEA4]/10 text-[#03CEA4]">
-            <CheckCircle2 className="size-5" />
+          <div className="flex items-center gap-2 text-xs text-[#07111F]/60">
+            <ShieldCheck className="size-4 text-[#03CEA4]" />
+            Order review
           </div>
-
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.24em] text-[#03CEA4]">
-            Secure checkout
-          </p>
-
-          <h1 className="mt-4 font-abril text-4xl tracking-tight sm:text-5xl">
-            Checkout ready.
-          </h1>
-
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-white/45">
-            Your products, prices, stock and delivery address
-            have been validated securely on the server.
-          </p>
         </header>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_380px]">
+        {/* Heading */}
+        <div className="mt-9 border-b border-[#07111F]/10 pb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#07111F]/50">
+            The Creative Explorer
+          </p>
+
+          <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
+            Almost yours
+            <span className="text-[#CA1551]">.</span>
+          </h1>
+
+          <p className="mt-4 max-w-xl text-sm leading-7 text-[#07111F]/60">
+            Review your creative collection, confirm your
+            delivery information and prepare for payment.
+          </p>
+        </div>
+
+        {/* Validation notice */}
+        <div className="mt-7 flex items-start gap-3 rounded-2xl border border-[#03CEA4]/25 bg-[#03CEA4]/[0.06] p-4">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[#008C70]" />
+
+          <div>
+            <p className="text-sm font-semibold">
+              Checkout prepared successfully
+            </p>
+
+            <p className="mt-1 text-xs leading-6 text-[#07111F]/60">
+              Your products, prices and delivery address were
+              validated when this checkout was created.
+              Availability will be checked again before payment.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_390px] lg:gap-10">
+
+          {/* Left column */}
           <div className="space-y-6">
-            <section className="rounded-[2rem] border border-white/10 bg-white/[0.035] p-6">
-              <div className="flex items-center gap-3">
-                <MapPin className="size-5 text-[#03CEA4]" />
 
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#03CEA4]">
-                    Delivery
-                  </p>
+            {/* Delivery address */}
+            <section className="rounded-3xl border border-[#07111F]/10 bg-white/60 p-5 sm:p-7">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="grid size-11 place-items-center rounded-full bg-[#03CEA4]/15">
+                    <MapPin className="size-5" />
+                  </div>
 
-                  <h2 className="mt-1 text-xl font-semibold">
-                    {checkout.address.label}
-                  </h2>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#07111F]/45">
+                      Delivery address
+                    </p>
+
+                    <h2 className="mt-1 text-xl font-semibold">
+                      {checkout.address.label}
+                    </h2>
+                  </div>
                 </div>
+
+                <Link
+                  href="/shop/checkout"
+                  className="rounded-full border border-[#07111F]/10 px-4 py-2 text-xs font-medium transition hover:bg-[#07111F]/5"
+                >
+                  Change
+                </Link>
               </div>
 
-              <div className="mt-6 text-sm leading-7 text-white/50">
-                <p className="font-medium text-white/80">
+              <div className="mt-6 rounded-2xl bg-[#F7F3EA] p-5 text-sm leading-7 text-[#07111F]/65">
+                <p className="font-semibold text-[#07111F]">
                   {checkout.address.firstName}{" "}
                   {checkout.address.lastName}
                 </p>
@@ -163,28 +243,117 @@ export default async function CheckoutSessionPage({
               </div>
             </section>
 
-            <section className="rounded-[2rem] border border-white/10 bg-white/[0.035] p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#EAC435]">
-                Items
-              </p>
+            {/* Delivery method */}
+            <section
+              id="delivery-method"
+              className="scroll-mt-28 rounded-3xl border border-[#07111F]/10 bg-white/60 p-5 sm:p-7"
+            >
+              <div className="flex items-center gap-3">
+                <div className="grid size-11 place-items-center rounded-full bg-[#EAC435]/20">
+                  <Truck className="size-5" />
+                </div>
 
-              <div className="mt-5 divide-y divide-white/[0.08]">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#07111F]/45">
+                    Shipping
+                  </p>
+
+                  <h2 className="mt-1 text-xl font-semibold">
+                    Delivery method
+                  </h2>
+                </div>
+              </div>
+
+              <div className="mt-6 rounded-2xl border border-dashed border-[#07111F]/15 p-5">
+                {deliverySelected ? (
+                  <>
+                    <p className="text-sm font-semibold">
+                      {checkout.shippingMethod
+                        ?.toLowerCase()
+                        .replace(/_/g, " ")}
+                    </p>
+
+                    <p className="mt-2 text-sm text-[#07111F]/60">
+                      Delivery fee:{" "}
+                      {formatPrice(checkout.shipping)}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold">
+                      Delivery not selected
+                    </p>
+
+                    <p className="mt-2 text-sm leading-6 text-[#07111F]/60">
+                      Delivery options and charges must be
+                      confirmed before payment.
+                    </p>
+                  </>
+                )}
+              </div>
+            </section>
+
+            {/* Products */}
+            <section className="rounded-3xl border border-[#07111F]/10 bg-white/60 p-5 sm:p-7">
+              <div className="flex items-center gap-3">
+                <div className="grid size-11 place-items-center rounded-full bg-[#345995]/10">
+                  <Package className="size-5" />
+                </div>
+
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#07111F]/45">
+                    Your selection
+                  </p>
+
+                  <h2 className="mt-1 text-xl font-semibold">
+                    Order items
+                  </h2>
+                </div>
+              </div>
+
+              <div className="mt-6 divide-y divide-[#07111F]/10">
                 {checkout.items.map((item) => (
                   <article
                     key={item.id}
-                    className="flex items-center justify-between gap-5 py-4 first:pt-0 last:pb-0"
+                    className="flex items-center gap-4 py-5 first:pt-0 last:pb-0"
                   >
-                    <div>
-                      <h3 className="font-medium">
-                        {item.name}
-                      </h3>
+                    <Link
+                      href={`/shop/${item.slug}`}
+                      className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-[#F7F3EA] sm:size-24"
+                    >
+                      {item.imageUrl ? (
+                        <Image
+                          src={item.imageUrl}
+                          alt={item.name}
+                          fill
+                          sizes="96px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="grid h-full place-items-center">
+                          <Package className="size-6 text-[#07111F]/30" />
+                        </div>
+                      )}
+                    </Link>
 
-                      <p className="mt-1 text-xs text-white/35">
-                        Qty {item.quantity}
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/shop/${item.slug}`}
+                        className="text-sm font-semibold transition hover:text-[#345995] sm:text-base"
+                      >
+                        {item.name}
+                      </Link>
+
+                      <p className="mt-2 text-xs text-[#07111F]/50">
+                        Quantity: {item.quantity}
+                      </p>
+
+                      <p className="mt-1 text-xs text-[#07111F]/50">
+                        {formatPrice(item.price)} each
                       </p>
                     </div>
 
-                    <p className="font-semibold text-[#03CEA4]">
+                    <p className="shrink-0 text-sm font-semibold sm:text-base">
                       {formatPrice(
                         item.price * item.quantity,
                       )}
@@ -195,13 +364,23 @@ export default async function CheckoutSessionPage({
             </section>
           </div>
 
-          <aside className="lg:sticky lg:top-8 lg:self-start">
-            <div className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-6 shadow-2xl shadow-black/20 backdrop-blur-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#03CEA4]">
-                Order summary
+          {/* Order summary */}
+          <aside className="lg:sticky lg:top-[102px]">
+            <div className="rounded-3xl border border-[#07111F]/10 bg-white/70 p-6 sm:p-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#07111F]/45">
+                Your creative collection
               </p>
 
-              <div className="mt-6 space-y-4 text-sm">
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight">
+                Order summary
+              </h2>
+
+              <p className="mt-2 text-sm text-[#07111F]/50">
+                {itemCount}{" "}
+                {itemCount === 1 ? "item" : "items"}
+              </p>
+
+              <div className="mt-7 space-y-4 text-sm">
                 <SummaryRow
                   label="Subtotal"
                   value={formatPrice(checkout.subtotal)}
@@ -210,9 +389,9 @@ export default async function CheckoutSessionPage({
                 <SummaryRow
                   label="Delivery"
                   value={
-                    checkout.shipping === 0
-                      ? "Not selected"
-                      : formatPrice(checkout.shipping)
+                    deliverySelected
+                      ? formatPrice(checkout.shipping)
+                      : "Not selected"
                   }
                 />
 
@@ -226,38 +405,76 @@ export default async function CheckoutSessionPage({
                 )}
               </div>
 
-              <div className="my-6 h-px bg-white/[0.08]" />
+              <hr className="my-7 border-[#07111F]/10" />
 
-              <div className="flex items-end justify-between gap-4">
-                <span className="text-sm text-white/45">
-                  Total
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm font-semibold">
+                  {deliverySelected
+                    ? "Total"
+                    : "Estimated total"}
                 </span>
 
-                <span className="text-2xl font-semibold text-[#03CEA4]">
+                <span className="text-2xl font-semibold tracking-tight">
                   {formatPrice(checkout.total)}
                 </span>
               </div>
 
+              {!deliverySelected && (
+                <p className="mt-3 text-xs leading-6 text-[#07111F]/50">
+                  Excludes delivery charges.
+                </p>
+              )}
+
               <button
                 type="button"
-                className="mt-7 min-h-14 w-full rounded-full bg-[#03CEA4] px-6 text-sm font-semibold text-[#07111f] transition hover:brightness-110"
+                disabled
+                className="mt-7 flex min-h-14 w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-[#07111F] px-6 text-sm font-semibold text-white opacity-40"
               >
-                Choose delivery method
+                Continue to payment
+                <ArrowRight className="size-4" />
               </button>
 
-              <p className="mt-4 text-center text-xs leading-5 text-white/30">
-                Checkout expires at{" "}
-                {checkout.expiresAt.toLocaleTimeString(
-                  "en-NG",
-                  {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  },
-                )}
+              <p className="mt-3 text-center text-xs leading-6 text-[#07111F]/50">
+                {deliverySelected
+                  ? "Payment is not yet available."
+                  : "Delivery must be confirmed before payment."}
               </p>
+
+              <div className="mt-6 flex items-center gap-3 rounded-2xl bg-[#EAC435]/10 p-4">
+                <Clock3 className="size-5 shrink-0 text-[#07111F]/60" />
+
+                <div>
+                  <p className="text-xs font-semibold">
+                    Checkout session
+                  </p>
+
+                  <p className="mt-1 text-xs text-[#07111F]/60">
+                    Expires at {expirationTime} WAT
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/shop/cart"
+                className="mt-6 flex items-center justify-center gap-2 text-xs font-medium text-[#07111F]/60 transition hover:text-[#07111F]"
+              >
+                <ArrowLeft className="size-3.5" />
+                Return to cart
+              </Link>
             </div>
           </aside>
         </div>
+
+        {/* Brand signature */}
+        <footer className="mt-16 border-t border-[#07111F]/10 pt-8 text-center">
+          <p className="text-sm font-semibold">
+            Explore Creativity. Build Innovation.
+          </p>
+
+          <p className="mt-2 text-xs text-[#07111F]/45">
+            The Creative Explorer
+          </p>
+        </footer>
       </div>
     </main>
   );
@@ -273,23 +490,14 @@ function SummaryRow({
   value,
 }: SummaryRowProps) {
   return (
-    <div className="flex items-center justify-between gap-5">
-      <span className="text-white/45">
+    <div className="flex items-center justify-between gap-4">
+      <span className="text-[#07111F]/60">
         {label}
       </span>
 
-      <span className="font-medium text-white/75">
+      <span className="text-right font-medium">
         {value}
       </span>
     </div>
   );
-}
-
-function formatPrice(priceInKobo: number) {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(priceInKobo / 100);
 }

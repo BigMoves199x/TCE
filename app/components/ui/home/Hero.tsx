@@ -374,15 +374,6 @@ export default function Hero() {
       {/* MAIN CONTENT */}
       <div className="relative z-10 mx-auto flex w-full max-w-[1100px] flex-1 flex-col items-center justify-center py-8 text-center sm:py-12">
 
-        {/* BRAND SIGNATURE */}
-        <div data-hero-reveal className="mb-7 flex items-center gap-3 sm:mb-9">
-          <span className="h-px w-6 bg-[#07111F]/20 sm:w-10" />
-          <span className="text-[9px] font-semibold uppercase tracking-[0.23em] text-[#07111F]/65 sm:text-[10px] sm:tracking-[0.32em]">
-            The Creative Explorer
-          </span>
-          <span className="h-px w-6 bg-[#07111F]/20 sm:w-10" />
-        </div>
-
         {/* HEADLINE */}
         <h1 className="mx-auto w-full max-w-[900px] text-center font-black text-[clamp(3.5rem,13vw,5.5rem)] leading-[0.86] tracking-[-0.065em] sm:text-[clamp(5rem,10vw,7rem)] lg:text-[clamp(6rem,8.4vw,9rem)]">
 
@@ -451,10 +442,6 @@ export default function Hero() {
       {/* BOTTOM EDITORIAL DETAILS */}
       <div className="relative z-20 mx-auto flex w-full max-w-[1450px] items-end justify-center pb-3 sm:pb-4 lg:justify-between">
 
-        <p data-hero-reveal className="hidden text-[9px] font-semibold uppercase tracking-[0.22em] text-[#07111F]/50 lg:block">
-          Explore / Create / Build
-        </p>
-
         <div data-hero-reveal className="lg:absolute lg:bottom-3 lg:left-1/2 lg:-translate-x-1/2">
           <button
             type="button"
@@ -462,19 +449,13 @@ export default function Hero() {
             aria-label="Scroll to the next section"
             className="group flex flex-col items-center gap-3 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#345995]"
           >
-            <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-[#07111F]/60">
-              Scroll
-            </span>
+           
 
             <span className="grid size-9 place-items-center rounded-full border border-[#07111F]/15 transition-colors duration-300 group-hover:border-[#03CEA4] group-hover:bg-[#03CEA4]">
               <ArrowDown className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" strokeWidth={1.6} />
             </span>
           </button>
         </div>
-
-        <p data-hero-reveal className="hidden text-[9px] font-semibold uppercase tracking-[0.22em] text-[#07111F]/50 lg:block">
-          TCE / 2026
-        </p>
 
       </div>
 

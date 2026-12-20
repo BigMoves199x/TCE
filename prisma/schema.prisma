@@ -7,6 +7,10 @@ datasource db {
   provider = "postgresql"
 }
 
+// ==========================================
+// ENUMS
+// ==========================================
+
 enum ProductStatus {
   DRAFT
   PUBLISHED
@@ -26,6 +30,28 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum PaymentProvider {
+  PAYSTACK
+  OPAY
+}
+
+enum PaymentAttemptStatus {
+  PENDING
+  PROCESSING
+  SUCCESSFUL
+  FAILED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+enum InventoryReservationStatus {
+  NONE
+  RESERVED
+  COMMITTED
+  RELEASED
+}
+
 enum FulfillmentStatus {
   PENDING
   PROCESSING
@@ -41,23 +67,29 @@ enum UserRole {
 
 enum CheckoutStatus {
   ACTIVE
+  PAYMENT_PENDING
   COMPLETED
   EXPIRED
   CANCELLED
 }
 
+// ==========================================
+// PRODUCTS
+// ==========================================
+
 model Product {
-  id          String        @id @default(cuid())
-  name        String
-  slug        String        @unique
-  description String
-  price       Int
-  category    String
-  imageUrl    String
-  images      String[]      @default([])
-  stock       Int           @default(0)
-  featured    Boolean       @default(false)
-  status      ProductStatus @default(DRAFT)
+  id            String        @id @default(cuid())
+  name          String
+  slug          String        @unique
+  description   String
+  price         Int
+  category      String
+  imageUrl      String
+  images        String[]      @default([])
+  stock         Int           @default(0)
+  reservedStock Int           @default(0)
+  featured      Boolean       @default(false)
+  status        ProductStatus @default(DRAFT)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -69,6 +101,10 @@ model Product {
   @@index([status])
   @@index([featured])
 }
+
+// ==========================================
+// USERS AND AUTHENTICATION
+// ==========================================
 
 model User {
   id            String    @id @default(cuid())
@@ -131,6 +167,10 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+// ==========================================
+// CUSTOMER ADDRESSES
+// ==========================================
+
 model Address {
   id         String  @id @default(cuid())
   userId     String
@@ -156,6 +196,10 @@ model Address {
   @@index([userId])
 }
 
+// ==========================================
+// CHECKOUT
+// ==========================================
+
 model CheckoutSession {
   id        String         @id @default(cuid())
   userId    String
@@ -178,6 +222,7 @@ model CheckoutSession {
   address Address @relation(fields: [addressId], references: [id])
 
   items CheckoutItem[]
+  order Order?
 
   @@index([userId])
   @@index([addressId])
@@ -203,12 +248,19 @@ model CheckoutItem {
   @@index([productId])
 }
 
+// ==========================================
+// ORDERS
+// ==========================================
+
 model Order {
   id          String @id @default(cuid())
   orderNumber String @unique
 
   userId String
   user   User   @relation(fields: [userId], references: [id])
+
+  checkoutSessionId String?          @unique
+  checkoutSession   CheckoutSession? @relation(fields: [checkoutSessionId], references: [id], onDelete: SetNull)
 
   subtotal    Int
   shippingFee Int @default(0)
@@ -217,10 +269,17 @@ model Order {
 
   currency String @default("NGN")
 
-  paymentReference String?       @unique
-  paymentStatus    PaymentStatus @default(PENDING)
+  paymentReference String?          @unique
+  paymentProvider  PaymentProvider?
+  paymentStatus    PaymentStatus    @default(PENDING)
 
   fulfillmentStatus FulfillmentStatus @default(PENDING)
+
+  inventoryStatus      InventoryReservationStatus @default(NONE)
+  reservationExpiresAt DateTime?
+
+  shippingMethod ShippingMethod?
+  shippingZone   String?
 
   shippingFirstName String
   shippingLastName  String
@@ -233,19 +292,28 @@ model Order {
   shippingCountry  String  @default("Nigeria")
   postalCode       String?
 
+  trackingNumber String?
+  trackingUrl    String?
+  courierName    String?
+
   notes String?
 
-  paidAt DateTime?
+  paidAt      DateTime?
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+  cancelledAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  items OrderItem[]
+  items           OrderItem[]
+  paymentAttempts PaymentAttempt[]
 
   @@index([userId])
   @@index([paymentStatus])
   @@index([fulfillmentStatus])
   @@index([createdAt])
+  @@index([inventoryStatus, reservationExpiresAt])
 }
 
 model OrderItem {
@@ -267,4 +335,40 @@ model OrderItem {
 
   @@index([orderId])
   @@index([productId])
+}
+
+// ==========================================
+// PAYMENT ATTEMPTS
+// ==========================================
+
+model PaymentAttempt {
+  id      String @id @default(cuid())
+  orderId String
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  provider PaymentProvider
+
+  reference         String  @unique
+  providerReference String?
+
+  amount   Int
+  currency String @default("NGN")
+
+  status PaymentAttemptStatus @default(PENDING)
+
+  authorizationUrl String?
+  failureReason    String?
+
+  paidAt     DateTime?
+  verifiedAt DateTime?
+  expiresAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([provider, providerReference])
+  @@index([orderId])
+  @@index([provider, status])
+  @@index([status, expiresAt])
 }

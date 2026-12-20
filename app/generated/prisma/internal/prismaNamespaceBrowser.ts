@@ -60,7 +60,8 @@ export const ModelName = {
   CheckoutSession: 'CheckoutSession',
   CheckoutItem: 'CheckoutItem',
   Order: 'Order',
-  OrderItem: 'OrderItem'
+  OrderItem: 'OrderItem',
+  PaymentAttempt: 'PaymentAttempt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -89,6 +90,7 @@ export const ProductScalarFieldEnum = {
   imageUrl: 'imageUrl',
   images: 'images',
   stock: 'stock',
+  reservedStock: 'reservedStock',
   featured: 'featured',
   status: 'status',
   createdAt: 'createdAt',
@@ -210,14 +212,20 @@ export const OrderScalarFieldEnum = {
   id: 'id',
   orderNumber: 'orderNumber',
   userId: 'userId',
+  checkoutSessionId: 'checkoutSessionId',
   subtotal: 'subtotal',
   shippingFee: 'shippingFee',
   discount: 'discount',
   total: 'total',
   currency: 'currency',
   paymentReference: 'paymentReference',
+  paymentProvider: 'paymentProvider',
   paymentStatus: 'paymentStatus',
   fulfillmentStatus: 'fulfillmentStatus',
+  inventoryStatus: 'inventoryStatus',
+  reservationExpiresAt: 'reservationExpiresAt',
+  shippingMethod: 'shippingMethod',
+  shippingZone: 'shippingZone',
   shippingFirstName: 'shippingFirstName',
   shippingLastName: 'shippingLastName',
   shippingPhone: 'shippingPhone',
@@ -227,8 +235,14 @@ export const OrderScalarFieldEnum = {
   shippingState: 'shippingState',
   shippingCountry: 'shippingCountry',
   postalCode: 'postalCode',
+  trackingNumber: 'trackingNumber',
+  trackingUrl: 'trackingUrl',
+  courierName: 'courierName',
   notes: 'notes',
   paidAt: 'paidAt',
+  shippedAt: 'shippedAt',
+  deliveredAt: 'deliveredAt',
+  cancelledAt: 'cancelledAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -250,6 +264,27 @@ export const OrderItemScalarFieldEnum = {
 } as const
 
 export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+export const PaymentAttemptScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  provider: 'provider',
+  reference: 'reference',
+  providerReference: 'providerReference',
+  amount: 'amount',
+  currency: 'currency',
+  status: 'status',
+  authorizationUrl: 'authorizationUrl',
+  failureReason: 'failureReason',
+  paidAt: 'paidAt',
+  verifiedAt: 'verifiedAt',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PaymentAttemptScalarFieldEnum = (typeof PaymentAttemptScalarFieldEnum)[keyof typeof PaymentAttemptScalarFieldEnum]
 
 
 export const SortOrder = {

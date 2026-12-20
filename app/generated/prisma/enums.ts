@@ -37,6 +37,37 @@ export const PaymentStatus = {
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
 
 
+export const PaymentProvider = {
+  PAYSTACK: 'PAYSTACK',
+  OPAY: 'OPAY'
+} as const
+
+export type PaymentProvider = (typeof PaymentProvider)[keyof typeof PaymentProvider]
+
+
+export const PaymentAttemptStatus = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  SUCCESSFUL: 'SUCCESSFUL',
+  FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED',
+  REFUNDED: 'REFUNDED'
+} as const
+
+export type PaymentAttemptStatus = (typeof PaymentAttemptStatus)[keyof typeof PaymentAttemptStatus]
+
+
+export const InventoryReservationStatus = {
+  NONE: 'NONE',
+  RESERVED: 'RESERVED',
+  COMMITTED: 'COMMITTED',
+  RELEASED: 'RELEASED'
+} as const
+
+export type InventoryReservationStatus = (typeof InventoryReservationStatus)[keyof typeof InventoryReservationStatus]
+
+
 export const FulfillmentStatus = {
   PENDING: 'PENDING',
   PROCESSING: 'PROCESSING',
@@ -58,6 +89,7 @@ export type UserRole = (typeof UserRole)[keyof typeof UserRole]
 
 export const CheckoutStatus = {
   ACTIVE: 'ACTIVE',
+  PAYMENT_PENDING: 'PAYMENT_PENDING',
   COMPLETED: 'COMPLETED',
   EXPIRED: 'EXPIRED',
   CANCELLED: 'CANCELLED'

@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  Check,
   Minus,
   PackageCheck,
   Plus,
@@ -17,14 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useCartDrawerStore } from "@/app/store/useCartDrawerStore";
 import { useCartStore } from "@/app/store/useCartStore";
 
-const FREE_SHIPPING_THRESHOLD = 150;
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
-}
+import { formatPrice } from "@/lib/format-price";
 
 export default function CartDrawer() {
   const [hasMounted, setHasMounted] = useState(false);
@@ -96,19 +88,6 @@ export default function CartDrawer() {
     );
   }, [items]);
 
-  const amountUntilFreeShipping = Math.max(
-    FREE_SHIPPING_THRESHOLD - subtotal,
-    0,
-  );
-
-  const shippingProgress = Math.min(
-    (subtotal / FREE_SHIPPING_THRESHOLD) * 100,
-    100,
-  );
-
-  const hasFreeShipping =
-    subtotal >= FREE_SHIPPING_THRESHOLD;
-
   if (!hasMounted) {
     return null;
   }
@@ -171,49 +150,14 @@ export default function CartDrawer() {
           {items.length > 0 && (
             <div className="border-t border-white/[0.06] px-5 py-4 sm:px-6">
               <div className="flex items-start gap-3">
-                <div
-                  className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full ${
-                    hasFreeShipping
-                      ? "bg-[#03CEA4]/15 text-[#03CEA4]"
-                      : "bg-[#EAC435]/15 text-[#EAC435]"
-                  }`}
-                >
-                  {hasFreeShipping ? (
-                    <Check className="size-4" />
-                  ) : (
-                    <PackageCheck className="size-4" />
-                  )}
+                <div className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-[#EAC435]/15 text-[#EAC435]">
+                  <PackageCheck className="size-4" />
                 </div>
-
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-white">
-                    {hasFreeShipping
-                      ? "Free shipping unlocked"
-                      : `${formatCurrency(
-                          amountUntilFreeShipping,
-                        )} away from free shipping`}
-                  </p>
-
+                  <p className="text-sm font-medium text-white">Delivery information</p>
                   <p className="mt-1 text-xs leading-5 text-white/45">
-                    {hasFreeShipping
-                      ? "Your order qualifies for complimentary shipping."
-                      : `Spend ${formatCurrency(
-                          FREE_SHIPPING_THRESHOLD,
-                        )} or more to qualify.`}
+                    Delivery charges are not included in the subtotal.
                   </p>
-
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        hasFreeShipping
-                          ? "bg-[#03CEA4]"
-                          : "bg-[#EAC435]"
-                      }`}
-                      style={{
-                        width: `${shippingProgress}%`,
-                      }}
-                    />
-                  </div>
                 </div>
               </div>
             </div>
@@ -286,7 +230,7 @@ export default function CartDrawer() {
                             </Link>
 
                             <p className="mt-1 text-sm font-semibold text-white/75">
-                              {formatCurrency(item.price)}
+                              {formatPrice(item.price)}
                             </p>
                           </div>
 
@@ -333,7 +277,7 @@ export default function CartDrawer() {
                           </div>
 
                           <p className="text-sm font-semibold text-white">
-                            {formatCurrency(
+                            {formatPrice(
                               item.price * item.quantity,
                             )}
                           </p>
@@ -360,12 +304,12 @@ export default function CartDrawer() {
                   </p>
 
                   <p className="mt-1 text-2xl font-semibold tracking-tight text-white">
-                    {formatCurrency(subtotal)}
+                    {formatPrice(subtotal)}
                   </p>
                 </div>
 
                 <p className="max-w-36 text-right text-xs leading-5 text-white/35">
-                  Taxes calculated during checkout.
+                  Delivery and applicable taxes are not included.
                 </p>
               </div>
 
