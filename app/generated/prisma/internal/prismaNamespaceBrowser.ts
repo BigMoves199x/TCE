@@ -61,7 +61,14 @@ export const ModelName = {
   CheckoutItem: 'CheckoutItem',
   Order: 'Order',
   OrderItem: 'OrderItem',
-  PaymentAttempt: 'PaymentAttempt'
+  PaymentAttempt: 'PaymentAttempt',
+  Category: 'Category',
+  Brand: 'Brand',
+  Supplier: 'Supplier',
+  ProductVariant: 'ProductVariant',
+  ProductImage: 'ProductImage',
+  ProductAttribute: 'ProductAttribute',
+  InventoryMovement: 'InventoryMovement'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -93,6 +100,20 @@ export const ProductScalarFieldEnum = {
   reservedStock: 'reservedStock',
   featured: 'featured',
   status: 'status',
+  sku: 'sku',
+  shortDescription: 'shortDescription',
+  productType: 'productType',
+  inventoryMode: 'inventoryMode',
+  categoryId: 'categoryId',
+  brandId: 'brandId',
+  supplierId: 'supplierId',
+  compareAtPrice: 'compareAtPrice',
+  costPrice: 'costPrice',
+  barcode: 'barcode',
+  weightInGrams: 'weightInGrams',
+  tags: 'tags',
+  metaTitle: 'metaTitle',
+  metaDescription: 'metaDescription',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -198,6 +219,9 @@ export const CheckoutItemScalarFieldEnum = {
   id: 'id',
   checkoutSessionId: 'checkoutSessionId',
   productId: 'productId',
+  variantId: 'variantId',
+  variantName: 'variantName',
+  sku: 'sku',
   name: 'name',
   slug: 'slug',
   imageUrl: 'imageUrl',
@@ -254,6 +278,9 @@ export const OrderItemScalarFieldEnum = {
   id: 'id',
   orderId: 'orderId',
   productId: 'productId',
+  variantId: 'variantId',
+  variantName: 'variantName',
+  sku: 'sku',
   productName: 'productName',
   productSlug: 'productSlug',
   productImage: 'productImage',
@@ -287,12 +314,164 @@ export const PaymentAttemptScalarFieldEnum = {
 export type PaymentAttemptScalarFieldEnum = (typeof PaymentAttemptScalarFieldEnum)[keyof typeof PaymentAttemptScalarFieldEnum]
 
 
+export const CategoryScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  slug: 'slug',
+  description: 'description',
+  imageUrl: 'imageUrl',
+  icon: 'icon',
+  accent: 'accent',
+  sortOrder: 'sortOrder',
+  isActive: 'isActive',
+  featured: 'featured',
+  parentId: 'parentId',
+  metaTitle: 'metaTitle',
+  metaDescription: 'metaDescription',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CategoryScalarFieldEnum = (typeof CategoryScalarFieldEnum)[keyof typeof CategoryScalarFieldEnum]
+
+
+export const BrandScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  slug: 'slug',
+  description: 'description',
+  logoUrl: 'logoUrl',
+  website: 'website',
+  country: 'country',
+  isActive: 'isActive',
+  featured: 'featured',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BrandScalarFieldEnum = (typeof BrandScalarFieldEnum)[keyof typeof BrandScalarFieldEnum]
+
+
+export const SupplierScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  code: 'code',
+  contactName: 'contactName',
+  email: 'email',
+  phone: 'phone',
+  website: 'website',
+  address: 'address',
+  city: 'city',
+  state: 'state',
+  country: 'country',
+  notes: 'notes',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SupplierScalarFieldEnum = (typeof SupplierScalarFieldEnum)[keyof typeof SupplierScalarFieldEnum]
+
+
+export const ProductVariantScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  name: 'name',
+  sku: 'sku',
+  barcode: 'barcode',
+  price: 'price',
+  compareAtPrice: 'compareAtPrice',
+  costPrice: 'costPrice',
+  stock: 'stock',
+  reservedStock: 'reservedStock',
+  lowStockAlert: 'lowStockAlert',
+  size: 'size',
+  color: 'color',
+  colorHex: 'colorHex',
+  material: 'material',
+  packSize: 'packSize',
+  weightInGrams: 'weightInGrams',
+  options: 'options',
+  imageUrl: 'imageUrl',
+  isDefault: 'isDefault',
+  sortOrder: 'sortOrder',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductVariantScalarFieldEnum = (typeof ProductVariantScalarFieldEnum)[keyof typeof ProductVariantScalarFieldEnum]
+
+
+export const ProductImageScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  variantId: 'variantId',
+  url: 'url',
+  publicId: 'publicId',
+  alt: 'alt',
+  width: 'width',
+  height: 'height',
+  isPrimary: 'isPrimary',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductImageScalarFieldEnum = (typeof ProductImageScalarFieldEnum)[keyof typeof ProductImageScalarFieldEnum]
+
+
+export const ProductAttributeScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  name: 'name',
+  value: 'value',
+  unit: 'unit',
+  isFilterable: 'isFilterable',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductAttributeScalarFieldEnum = (typeof ProductAttributeScalarFieldEnum)[keyof typeof ProductAttributeScalarFieldEnum]
+
+
+export const InventoryMovementScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  variantId: 'variantId',
+  supplierId: 'supplierId',
+  type: 'type',
+  quantity: 'quantity',
+  stockBefore: 'stockBefore',
+  stockAfter: 'stockAfter',
+  reservedBefore: 'reservedBefore',
+  reservedAfter: 'reservedAfter',
+  unitCost: 'unitCost',
+  reference: 'reference',
+  reason: 'reason',
+  notes: 'notes',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type InventoryMovementScalarFieldEnum = (typeof InventoryMovementScalarFieldEnum)[keyof typeof InventoryMovementScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -309,4 +488,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

@@ -96,3 +96,41 @@ export const CheckoutStatus = {
 } as const
 
 export type CheckoutStatus = (typeof CheckoutStatus)[keyof typeof CheckoutStatus]
+
+
+export const ProductType = {
+  SIMPLE: 'SIMPLE',
+  VARIABLE: 'VARIABLE'
+} as const
+
+export type ProductType = (typeof ProductType)[keyof typeof ProductType]
+
+
+export const ProductVariantStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type ProductVariantStatus = (typeof ProductVariantStatus)[keyof typeof ProductVariantStatus]
+
+
+export const InventoryMode = {
+  PRODUCT: 'PRODUCT',
+  VARIANT: 'VARIANT'
+} as const
+
+export type InventoryMode = (typeof InventoryMode)[keyof typeof InventoryMode]
+
+
+export const InventoryMovementType = {
+  PURCHASE: 'PURCHASE',
+  SALE: 'SALE',
+  RETURN: 'RETURN',
+  ADJUSTMENT: 'ADJUSTMENT',
+  DAMAGE: 'DAMAGE',
+  RESERVATION: 'RESERVATION',
+  RELEASE: 'RELEASE'
+} as const
+
+export type InventoryMovementType = (typeof InventoryMovementType)[keyof typeof InventoryMovementType]

@@ -40,6 +40,9 @@ export type CheckoutItemMinAggregateOutputType = {
   id: string | null
   checkoutSessionId: string | null
   productId: string | null
+  variantId: string | null
+  variantName: string | null
+  sku: string | null
   name: string | null
   slug: string | null
   imageUrl: string | null
@@ -51,6 +54,9 @@ export type CheckoutItemMaxAggregateOutputType = {
   id: string | null
   checkoutSessionId: string | null
   productId: string | null
+  variantId: string | null
+  variantName: string | null
+  sku: string | null
   name: string | null
   slug: string | null
   imageUrl: string | null
@@ -62,6 +68,9 @@ export type CheckoutItemCountAggregateOutputType = {
   id: number
   checkoutSessionId: number
   productId: number
+  variantId: number
+  variantName: number
+  sku: number
   name: number
   slug: number
   imageUrl: number
@@ -85,6 +94,9 @@ export type CheckoutItemMinAggregateInputType = {
   id?: true
   checkoutSessionId?: true
   productId?: true
+  variantId?: true
+  variantName?: true
+  sku?: true
   name?: true
   slug?: true
   imageUrl?: true
@@ -96,6 +108,9 @@ export type CheckoutItemMaxAggregateInputType = {
   id?: true
   checkoutSessionId?: true
   productId?: true
+  variantId?: true
+  variantName?: true
+  sku?: true
   name?: true
   slug?: true
   imageUrl?: true
@@ -107,6 +122,9 @@ export type CheckoutItemCountAggregateInputType = {
   id?: true
   checkoutSessionId?: true
   productId?: true
+  variantId?: true
+  variantName?: true
+  sku?: true
   name?: true
   slug?: true
   imageUrl?: true
@@ -205,6 +223,9 @@ export type CheckoutItemGroupByOutputType = {
   id: string
   checkoutSessionId: string
   productId: string
+  variantId: string | null
+  variantName: string | null
+  sku: string | null
   name: string
   slug: string
   imageUrl: string
@@ -239,6 +260,9 @@ export type CheckoutItemWhereInput = {
   id?: Prisma.StringFilter<"CheckoutItem"> | string
   checkoutSessionId?: Prisma.StringFilter<"CheckoutItem"> | string
   productId?: Prisma.StringFilter<"CheckoutItem"> | string
+  variantId?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
+  variantName?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
+  sku?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
   name?: Prisma.StringFilter<"CheckoutItem"> | string
   slug?: Prisma.StringFilter<"CheckoutItem"> | string
   imageUrl?: Prisma.StringFilter<"CheckoutItem"> | string
@@ -246,12 +270,16 @@ export type CheckoutItemWhereInput = {
   quantity?: Prisma.IntFilter<"CheckoutItem"> | number
   checkoutSession?: Prisma.XOR<Prisma.CheckoutSessionScalarRelationFilter, Prisma.CheckoutSessionWhereInput>
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  variant?: Prisma.XOR<Prisma.ProductVariantNullableScalarRelationFilter, Prisma.ProductVariantWhereInput> | null
 }
 
 export type CheckoutItemOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   checkoutSessionId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
+  variantId?: Prisma.SortOrderInput | Prisma.SortOrder
+  variantName?: Prisma.SortOrderInput | Prisma.SortOrder
+  sku?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
@@ -259,6 +287,7 @@ export type CheckoutItemOrderByWithRelationInput = {
   quantity?: Prisma.SortOrder
   checkoutSession?: Prisma.CheckoutSessionOrderByWithRelationInput
   product?: Prisma.ProductOrderByWithRelationInput
+  variant?: Prisma.ProductVariantOrderByWithRelationInput
 }
 
 export type CheckoutItemWhereUniqueInput = Prisma.AtLeast<{
@@ -268,6 +297,9 @@ export type CheckoutItemWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.CheckoutItemWhereInput | Prisma.CheckoutItemWhereInput[]
   checkoutSessionId?: Prisma.StringFilter<"CheckoutItem"> | string
   productId?: Prisma.StringFilter<"CheckoutItem"> | string
+  variantId?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
+  variantName?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
+  sku?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
   name?: Prisma.StringFilter<"CheckoutItem"> | string
   slug?: Prisma.StringFilter<"CheckoutItem"> | string
   imageUrl?: Prisma.StringFilter<"CheckoutItem"> | string
@@ -275,12 +307,16 @@ export type CheckoutItemWhereUniqueInput = Prisma.AtLeast<{
   quantity?: Prisma.IntFilter<"CheckoutItem"> | number
   checkoutSession?: Prisma.XOR<Prisma.CheckoutSessionScalarRelationFilter, Prisma.CheckoutSessionWhereInput>
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  variant?: Prisma.XOR<Prisma.ProductVariantNullableScalarRelationFilter, Prisma.ProductVariantWhereInput> | null
 }, "id">
 
 export type CheckoutItemOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   checkoutSessionId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
+  variantId?: Prisma.SortOrderInput | Prisma.SortOrder
+  variantName?: Prisma.SortOrderInput | Prisma.SortOrder
+  sku?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
@@ -300,6 +336,9 @@ export type CheckoutItemScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"CheckoutItem"> | string
   checkoutSessionId?: Prisma.StringWithAggregatesFilter<"CheckoutItem"> | string
   productId?: Prisma.StringWithAggregatesFilter<"CheckoutItem"> | string
+  variantId?: Prisma.StringNullableWithAggregatesFilter<"CheckoutItem"> | string | null
+  variantName?: Prisma.StringNullableWithAggregatesFilter<"CheckoutItem"> | string | null
+  sku?: Prisma.StringNullableWithAggregatesFilter<"CheckoutItem"> | string | null
   name?: Prisma.StringWithAggregatesFilter<"CheckoutItem"> | string
   slug?: Prisma.StringWithAggregatesFilter<"CheckoutItem"> | string
   imageUrl?: Prisma.StringWithAggregatesFilter<"CheckoutItem"> | string
@@ -309,6 +348,8 @@ export type CheckoutItemScalarWhereWithAggregatesInput = {
 
 export type CheckoutItemCreateInput = {
   id?: string
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
@@ -316,12 +357,16 @@ export type CheckoutItemCreateInput = {
   quantity: number
   checkoutSession: Prisma.CheckoutSessionCreateNestedOneWithoutItemsInput
   product: Prisma.ProductCreateNestedOneWithoutCheckoutItemsInput
+  variant?: Prisma.ProductVariantCreateNestedOneWithoutCheckoutItemsInput
 }
 
 export type CheckoutItemUncheckedCreateInput = {
   id?: string
   checkoutSessionId: string
   productId: string
+  variantId?: string | null
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
@@ -331,6 +376,8 @@ export type CheckoutItemUncheckedCreateInput = {
 
 export type CheckoutItemUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -338,12 +385,16 @@ export type CheckoutItemUpdateInput = {
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   checkoutSession?: Prisma.CheckoutSessionUpdateOneRequiredWithoutItemsNestedInput
   product?: Prisma.ProductUpdateOneRequiredWithoutCheckoutItemsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneWithoutCheckoutItemsNestedInput
 }
 
 export type CheckoutItemUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   checkoutSessionId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -355,6 +406,9 @@ export type CheckoutItemCreateManyInput = {
   id?: string
   checkoutSessionId: string
   productId: string
+  variantId?: string | null
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
@@ -364,6 +418,8 @@ export type CheckoutItemCreateManyInput = {
 
 export type CheckoutItemUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -375,6 +431,9 @@ export type CheckoutItemUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   checkoutSessionId?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -396,6 +455,9 @@ export type CheckoutItemCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   checkoutSessionId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
+  variantId?: Prisma.SortOrder
+  variantName?: Prisma.SortOrder
+  sku?: Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
@@ -412,6 +474,9 @@ export type CheckoutItemMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   checkoutSessionId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
+  variantId?: Prisma.SortOrder
+  variantName?: Prisma.SortOrder
+  sku?: Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
@@ -423,6 +488,9 @@ export type CheckoutItemMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   checkoutSessionId?: Prisma.SortOrder
   productId?: Prisma.SortOrder
+  variantId?: Prisma.SortOrder
+  variantName?: Prisma.SortOrder
+  sku?: Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
@@ -519,19 +587,67 @@ export type CheckoutItemUncheckedUpdateManyWithoutCheckoutSessionNestedInput = {
   deleteMany?: Prisma.CheckoutItemScalarWhereInput | Prisma.CheckoutItemScalarWhereInput[]
 }
 
+export type CheckoutItemCreateNestedManyWithoutVariantInput = {
+  create?: Prisma.XOR<Prisma.CheckoutItemCreateWithoutVariantInput, Prisma.CheckoutItemUncheckedCreateWithoutVariantInput> | Prisma.CheckoutItemCreateWithoutVariantInput[] | Prisma.CheckoutItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.CheckoutItemCreateOrConnectWithoutVariantInput | Prisma.CheckoutItemCreateOrConnectWithoutVariantInput[]
+  createMany?: Prisma.CheckoutItemCreateManyVariantInputEnvelope
+  connect?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+}
+
+export type CheckoutItemUncheckedCreateNestedManyWithoutVariantInput = {
+  create?: Prisma.XOR<Prisma.CheckoutItemCreateWithoutVariantInput, Prisma.CheckoutItemUncheckedCreateWithoutVariantInput> | Prisma.CheckoutItemCreateWithoutVariantInput[] | Prisma.CheckoutItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.CheckoutItemCreateOrConnectWithoutVariantInput | Prisma.CheckoutItemCreateOrConnectWithoutVariantInput[]
+  createMany?: Prisma.CheckoutItemCreateManyVariantInputEnvelope
+  connect?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+}
+
+export type CheckoutItemUpdateManyWithoutVariantNestedInput = {
+  create?: Prisma.XOR<Prisma.CheckoutItemCreateWithoutVariantInput, Prisma.CheckoutItemUncheckedCreateWithoutVariantInput> | Prisma.CheckoutItemCreateWithoutVariantInput[] | Prisma.CheckoutItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.CheckoutItemCreateOrConnectWithoutVariantInput | Prisma.CheckoutItemCreateOrConnectWithoutVariantInput[]
+  upsert?: Prisma.CheckoutItemUpsertWithWhereUniqueWithoutVariantInput | Prisma.CheckoutItemUpsertWithWhereUniqueWithoutVariantInput[]
+  createMany?: Prisma.CheckoutItemCreateManyVariantInputEnvelope
+  set?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  disconnect?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  delete?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  connect?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  update?: Prisma.CheckoutItemUpdateWithWhereUniqueWithoutVariantInput | Prisma.CheckoutItemUpdateWithWhereUniqueWithoutVariantInput[]
+  updateMany?: Prisma.CheckoutItemUpdateManyWithWhereWithoutVariantInput | Prisma.CheckoutItemUpdateManyWithWhereWithoutVariantInput[]
+  deleteMany?: Prisma.CheckoutItemScalarWhereInput | Prisma.CheckoutItemScalarWhereInput[]
+}
+
+export type CheckoutItemUncheckedUpdateManyWithoutVariantNestedInput = {
+  create?: Prisma.XOR<Prisma.CheckoutItemCreateWithoutVariantInput, Prisma.CheckoutItemUncheckedCreateWithoutVariantInput> | Prisma.CheckoutItemCreateWithoutVariantInput[] | Prisma.CheckoutItemUncheckedCreateWithoutVariantInput[]
+  connectOrCreate?: Prisma.CheckoutItemCreateOrConnectWithoutVariantInput | Prisma.CheckoutItemCreateOrConnectWithoutVariantInput[]
+  upsert?: Prisma.CheckoutItemUpsertWithWhereUniqueWithoutVariantInput | Prisma.CheckoutItemUpsertWithWhereUniqueWithoutVariantInput[]
+  createMany?: Prisma.CheckoutItemCreateManyVariantInputEnvelope
+  set?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  disconnect?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  delete?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  connect?: Prisma.CheckoutItemWhereUniqueInput | Prisma.CheckoutItemWhereUniqueInput[]
+  update?: Prisma.CheckoutItemUpdateWithWhereUniqueWithoutVariantInput | Prisma.CheckoutItemUpdateWithWhereUniqueWithoutVariantInput[]
+  updateMany?: Prisma.CheckoutItemUpdateManyWithWhereWithoutVariantInput | Prisma.CheckoutItemUpdateManyWithWhereWithoutVariantInput[]
+  deleteMany?: Prisma.CheckoutItemScalarWhereInput | Prisma.CheckoutItemScalarWhereInput[]
+}
+
 export type CheckoutItemCreateWithoutProductInput = {
   id?: string
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
   price: number
   quantity: number
   checkoutSession: Prisma.CheckoutSessionCreateNestedOneWithoutItemsInput
+  variant?: Prisma.ProductVariantCreateNestedOneWithoutCheckoutItemsInput
 }
 
 export type CheckoutItemUncheckedCreateWithoutProductInput = {
   id?: string
   checkoutSessionId: string
+  variantId?: string | null
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
@@ -572,6 +688,9 @@ export type CheckoutItemScalarWhereInput = {
   id?: Prisma.StringFilter<"CheckoutItem"> | string
   checkoutSessionId?: Prisma.StringFilter<"CheckoutItem"> | string
   productId?: Prisma.StringFilter<"CheckoutItem"> | string
+  variantId?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
+  variantName?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
+  sku?: Prisma.StringNullableFilter<"CheckoutItem"> | string | null
   name?: Prisma.StringFilter<"CheckoutItem"> | string
   slug?: Prisma.StringFilter<"CheckoutItem"> | string
   imageUrl?: Prisma.StringFilter<"CheckoutItem"> | string
@@ -581,17 +700,23 @@ export type CheckoutItemScalarWhereInput = {
 
 export type CheckoutItemCreateWithoutCheckoutSessionInput = {
   id?: string
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
   price: number
   quantity: number
   product: Prisma.ProductCreateNestedOneWithoutCheckoutItemsInput
+  variant?: Prisma.ProductVariantCreateNestedOneWithoutCheckoutItemsInput
 }
 
 export type CheckoutItemUncheckedCreateWithoutCheckoutSessionInput = {
   id?: string
   productId: string
+  variantId?: string | null
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
@@ -625,9 +750,64 @@ export type CheckoutItemUpdateManyWithWhereWithoutCheckoutSessionInput = {
   data: Prisma.XOR<Prisma.CheckoutItemUpdateManyMutationInput, Prisma.CheckoutItemUncheckedUpdateManyWithoutCheckoutSessionInput>
 }
 
+export type CheckoutItemCreateWithoutVariantInput = {
+  id?: string
+  variantName?: string | null
+  sku?: string | null
+  name: string
+  slug: string
+  imageUrl: string
+  price: number
+  quantity: number
+  checkoutSession: Prisma.CheckoutSessionCreateNestedOneWithoutItemsInput
+  product: Prisma.ProductCreateNestedOneWithoutCheckoutItemsInput
+}
+
+export type CheckoutItemUncheckedCreateWithoutVariantInput = {
+  id?: string
+  checkoutSessionId: string
+  productId: string
+  variantName?: string | null
+  sku?: string | null
+  name: string
+  slug: string
+  imageUrl: string
+  price: number
+  quantity: number
+}
+
+export type CheckoutItemCreateOrConnectWithoutVariantInput = {
+  where: Prisma.CheckoutItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.CheckoutItemCreateWithoutVariantInput, Prisma.CheckoutItemUncheckedCreateWithoutVariantInput>
+}
+
+export type CheckoutItemCreateManyVariantInputEnvelope = {
+  data: Prisma.CheckoutItemCreateManyVariantInput | Prisma.CheckoutItemCreateManyVariantInput[]
+  skipDuplicates?: boolean
+}
+
+export type CheckoutItemUpsertWithWhereUniqueWithoutVariantInput = {
+  where: Prisma.CheckoutItemWhereUniqueInput
+  update: Prisma.XOR<Prisma.CheckoutItemUpdateWithoutVariantInput, Prisma.CheckoutItemUncheckedUpdateWithoutVariantInput>
+  create: Prisma.XOR<Prisma.CheckoutItemCreateWithoutVariantInput, Prisma.CheckoutItemUncheckedCreateWithoutVariantInput>
+}
+
+export type CheckoutItemUpdateWithWhereUniqueWithoutVariantInput = {
+  where: Prisma.CheckoutItemWhereUniqueInput
+  data: Prisma.XOR<Prisma.CheckoutItemUpdateWithoutVariantInput, Prisma.CheckoutItemUncheckedUpdateWithoutVariantInput>
+}
+
+export type CheckoutItemUpdateManyWithWhereWithoutVariantInput = {
+  where: Prisma.CheckoutItemScalarWhereInput
+  data: Prisma.XOR<Prisma.CheckoutItemUpdateManyMutationInput, Prisma.CheckoutItemUncheckedUpdateManyWithoutVariantInput>
+}
+
 export type CheckoutItemCreateManyProductInput = {
   id?: string
   checkoutSessionId: string
+  variantId?: string | null
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
@@ -637,17 +817,23 @@ export type CheckoutItemCreateManyProductInput = {
 
 export type CheckoutItemUpdateWithoutProductInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   checkoutSession?: Prisma.CheckoutSessionUpdateOneRequiredWithoutItemsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneWithoutCheckoutItemsNestedInput
 }
 
 export type CheckoutItemUncheckedUpdateWithoutProductInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   checkoutSessionId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -658,6 +844,9 @@ export type CheckoutItemUncheckedUpdateWithoutProductInput = {
 export type CheckoutItemUncheckedUpdateManyWithoutProductInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   checkoutSessionId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -668,6 +857,9 @@ export type CheckoutItemUncheckedUpdateManyWithoutProductInput = {
 export type CheckoutItemCreateManyCheckoutSessionInput = {
   id?: string
   productId: string
+  variantId?: string | null
+  variantName?: string | null
+  sku?: string | null
   name: string
   slug: string
   imageUrl: string
@@ -677,17 +869,23 @@ export type CheckoutItemCreateManyCheckoutSessionInput = {
 
 export type CheckoutItemUpdateWithoutCheckoutSessionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   price?: Prisma.IntFieldUpdateOperationsInput | number
   quantity?: Prisma.IntFieldUpdateOperationsInput | number
   product?: Prisma.ProductUpdateOneRequiredWithoutCheckoutItemsNestedInput
+  variant?: Prisma.ProductVariantUpdateOneWithoutCheckoutItemsNestedInput
 }
 
 export type CheckoutItemUncheckedUpdateWithoutCheckoutSessionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -698,6 +896,61 @@ export type CheckoutItemUncheckedUpdateWithoutCheckoutSessionInput = {
 export type CheckoutItemUncheckedUpdateManyWithoutCheckoutSessionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   productId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+}
+
+export type CheckoutItemCreateManyVariantInput = {
+  id?: string
+  checkoutSessionId: string
+  productId: string
+  variantName?: string | null
+  sku?: string | null
+  name: string
+  slug: string
+  imageUrl: string
+  price: number
+  quantity: number
+}
+
+export type CheckoutItemUpdateWithoutVariantInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  checkoutSession?: Prisma.CheckoutSessionUpdateOneRequiredWithoutItemsNestedInput
+  product?: Prisma.ProductUpdateOneRequiredWithoutCheckoutItemsNestedInput
+}
+
+export type CheckoutItemUncheckedUpdateWithoutVariantInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutSessionId?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  price?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+}
+
+export type CheckoutItemUncheckedUpdateManyWithoutVariantInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutSessionId?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  variantName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -711,6 +964,9 @@ export type CheckoutItemSelect<ExtArgs extends runtime.Types.Extensions.Internal
   id?: boolean
   checkoutSessionId?: boolean
   productId?: boolean
+  variantId?: boolean
+  variantName?: boolean
+  sku?: boolean
   name?: boolean
   slug?: boolean
   imageUrl?: boolean
@@ -718,12 +974,16 @@ export type CheckoutItemSelect<ExtArgs extends runtime.Types.Extensions.Internal
   quantity?: boolean
   checkoutSession?: boolean | Prisma.CheckoutSessionDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.CheckoutItem$variantArgs<ExtArgs>
 }, ExtArgs["result"]["checkoutItem"]>
 
 export type CheckoutItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   checkoutSessionId?: boolean
   productId?: boolean
+  variantId?: boolean
+  variantName?: boolean
+  sku?: boolean
   name?: boolean
   slug?: boolean
   imageUrl?: boolean
@@ -731,12 +991,16 @@ export type CheckoutItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   quantity?: boolean
   checkoutSession?: boolean | Prisma.CheckoutSessionDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.CheckoutItem$variantArgs<ExtArgs>
 }, ExtArgs["result"]["checkoutItem"]>
 
 export type CheckoutItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   checkoutSessionId?: boolean
   productId?: boolean
+  variantId?: boolean
+  variantName?: boolean
+  sku?: boolean
   name?: boolean
   slug?: boolean
   imageUrl?: boolean
@@ -744,12 +1008,16 @@ export type CheckoutItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   quantity?: boolean
   checkoutSession?: boolean | Prisma.CheckoutSessionDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.CheckoutItem$variantArgs<ExtArgs>
 }, ExtArgs["result"]["checkoutItem"]>
 
 export type CheckoutItemSelectScalar = {
   id?: boolean
   checkoutSessionId?: boolean
   productId?: boolean
+  variantId?: boolean
+  variantName?: boolean
+  sku?: boolean
   name?: boolean
   slug?: boolean
   imageUrl?: boolean
@@ -757,18 +1025,21 @@ export type CheckoutItemSelectScalar = {
   quantity?: boolean
 }
 
-export type CheckoutItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "checkoutSessionId" | "productId" | "name" | "slug" | "imageUrl" | "price" | "quantity", ExtArgs["result"]["checkoutItem"]>
+export type CheckoutItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "checkoutSessionId" | "productId" | "variantId" | "variantName" | "sku" | "name" | "slug" | "imageUrl" | "price" | "quantity", ExtArgs["result"]["checkoutItem"]>
 export type CheckoutItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   checkoutSession?: boolean | Prisma.CheckoutSessionDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.CheckoutItem$variantArgs<ExtArgs>
 }
 export type CheckoutItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   checkoutSession?: boolean | Prisma.CheckoutSessionDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.CheckoutItem$variantArgs<ExtArgs>
 }
 export type CheckoutItemIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   checkoutSession?: boolean | Prisma.CheckoutSessionDefaultArgs<ExtArgs>
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  variant?: boolean | Prisma.CheckoutItem$variantArgs<ExtArgs>
 }
 
 export type $CheckoutItemPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -776,11 +1047,15 @@ export type $CheckoutItemPayload<ExtArgs extends runtime.Types.Extensions.Intern
   objects: {
     checkoutSession: Prisma.$CheckoutSessionPayload<ExtArgs>
     product: Prisma.$ProductPayload<ExtArgs>
+    variant: Prisma.$ProductVariantPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     checkoutSessionId: string
     productId: string
+    variantId: string | null
+    variantName: string | null
+    sku: string | null
     name: string
     slug: string
     imageUrl: string
@@ -1182,6 +1457,7 @@ export interface Prisma__CheckoutItemClient<T, Null = never, ExtArgs extends run
   readonly [Symbol.toStringTag]: "PrismaPromise"
   checkoutSession<T extends Prisma.CheckoutSessionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CheckoutSessionDefaultArgs<ExtArgs>>): Prisma.Prisma__CheckoutSessionClient<runtime.Types.Result.GetResult<Prisma.$CheckoutSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  variant<T extends Prisma.CheckoutItem$variantArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CheckoutItem$variantArgs<ExtArgs>>): Prisma.Prisma__ProductVariantClient<runtime.Types.Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1214,6 +1490,9 @@ export interface CheckoutItemFieldRefs {
   readonly id: Prisma.FieldRef<"CheckoutItem", 'String'>
   readonly checkoutSessionId: Prisma.FieldRef<"CheckoutItem", 'String'>
   readonly productId: Prisma.FieldRef<"CheckoutItem", 'String'>
+  readonly variantId: Prisma.FieldRef<"CheckoutItem", 'String'>
+  readonly variantName: Prisma.FieldRef<"CheckoutItem", 'String'>
+  readonly sku: Prisma.FieldRef<"CheckoutItem", 'String'>
   readonly name: Prisma.FieldRef<"CheckoutItem", 'String'>
   readonly slug: Prisma.FieldRef<"CheckoutItem", 'String'>
   readonly imageUrl: Prisma.FieldRef<"CheckoutItem", 'String'>
@@ -1617,6 +1896,25 @@ export type CheckoutItemDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many CheckoutItems to delete.
    */
   limit?: number
+}
+
+/**
+ * CheckoutItem.variant
+ */
+export type CheckoutItem$variantArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProductVariant
+   */
+  select?: Prisma.ProductVariantSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProductVariant
+   */
+  omit?: Prisma.ProductVariantOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProductVariantInclude<ExtArgs> | null
+  where?: Prisma.ProductVariantWhereInput
 }
 
 /**
