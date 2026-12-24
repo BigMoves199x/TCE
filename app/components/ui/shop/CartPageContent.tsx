@@ -16,11 +16,13 @@ import {
 
 import { useCartStore } from "@/app/store/useCartStore";
 import { formatPrice } from "@/lib/format-price";
+import { isVariantLine, variantDescription, VARIANT_CART_ENABLED } from "@/lib/cart-lines";
 
 export default function CartPageContent() {
   const [hasMounted, setHasMounted] = useState(false);
 
   const items = useCartStore((state) => state.items);
+  const variantCheckoutBlocked = !VARIANT_CART_ENABLED && items.some(isVariantLine);
   const increaseQuantity = useCartStore((state) => state.increaseQuantity);
   const decreaseQuantity = useCartStore((state) => state.decreaseQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
@@ -113,7 +115,7 @@ export default function CartPageContent() {
           <section className="space-y-4">
             {items.map((item) => (
               <article
-                key={item.id}
+                key={item.cartItemId}
                 className="rounded-2xl border border-[#07111F]/10 bg-white/60 p-4 sm:p-5"
               >
                 <div className="flex gap-4 sm:gap-6">
@@ -149,6 +151,13 @@ export default function CartPageContent() {
                           {item.name}
                         </Link>
 
+                        {item.variantId && (
+                          <p className="mt-1 text-xs leading-5 text-[#07111F]/60">
+                            {variantDescription(item) || "Selected variation"}
+                            {item.sku && <span className="block">SKU: {item.sku}</span>}
+                          </p>
+                        )}
+
                         <p className="mt-2 text-sm font-medium text-[#07111F]/60">
                           {formatPrice(item.price)}
                         </p>
@@ -156,8 +165,8 @@ export default function CartPageContent() {
 
                       <button
                         type="button"
-                        onClick={() => removeItem(item.id)}
-                        aria-label={`Remove ${item.name}`}
+                        onClick={() => removeItem(item.cartItemId)}
+                        aria-label={`Remove ${item.name} ${variantDescription(item)}`.trim()}
                         className="grid size-9 shrink-0 place-items-center rounded-full text-[#07111F]/40 transition hover:bg-red-500/10 hover:text-red-500"
                       >
                         <Trash2 className="size-4" />
@@ -169,9 +178,9 @@ export default function CartPageContent() {
                       <div className="flex items-center rounded-full border border-[#07111F]/10 bg-[#F7F3EA] p-1">
                         <button
                           type="button"
-                          onClick={() => decreaseQuantity(item.id)}
+                          onClick={() => decreaseQuantity(item.cartItemId)}
                           disabled={item.quantity <= 1}
-                          aria-label={`Decrease ${item.name} quantity`}
+                          aria-label={`Decrease ${item.name} ${variantDescription(item)} quantity`}
                           className="grid size-8 place-items-center rounded-full transition hover:bg-[#07111F]/5 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Minus className="size-4" />
@@ -183,9 +192,9 @@ export default function CartPageContent() {
 
                         <button
                           type="button"
-                          onClick={() => increaseQuantity(item.id)}
+                          onClick={() => increaseQuantity(item.cartItemId)}
                           disabled={item.quantity >= item.stock}
-                          aria-label={`Increase ${item.name} quantity`}
+                          aria-label={`Increase ${item.name} ${variantDescription(item)} quantity`}
                           className="grid size-8 place-items-center rounded-full transition hover:bg-[#07111F]/5 disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <Plus className="size-4" />
@@ -274,6 +283,11 @@ export default function CartPageContent() {
               Excludes delivery and any applicable taxes.
             </p>
 
+            {variantCheckoutBlocked ? (
+              <div role="status" className="mt-7 rounded-xl border border-amber-400/40 bg-amber-50 p-3 text-sm text-amber-900">
+                Variant checkout is not available yet. Remove variant items to continue with simple products.
+              </div>
+            ) : (
             <Link
               href="/shop/checkout"
               className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-[#07111F] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#345995]"
@@ -281,6 +295,7 @@ export default function CartPageContent() {
               Proceed to checkout
               <ArrowRight className="size-4" />
             </Link>
+            )}
 
             <Link
               href="/shop"

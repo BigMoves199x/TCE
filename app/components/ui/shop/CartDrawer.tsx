@@ -17,6 +17,7 @@ import { useCartDrawerStore } from "@/app/store/useCartDrawerStore";
 import { useCartStore } from "@/app/store/useCartStore";
 
 import { formatPrice } from "@/lib/format-price";
+import { isVariantLine, variantDescription, VARIANT_CART_ENABLED } from "@/lib/cart-lines";
 
 export default function CartDrawer() {
   const [hasMounted, setHasMounted] = useState(false);
@@ -25,6 +26,7 @@ export default function CartDrawer() {
   const closeCart = useCartDrawerStore((state) => state.closeCart);
 
   const items = useCartStore((state) => state.items);
+  const variantCheckoutBlocked = !VARIANT_CART_ENABLED && items.some(isVariantLine);
 
   const increaseQuantity = useCartStore(
     (state) => state.increaseQuantity,
@@ -200,7 +202,7 @@ export default function CartDrawer() {
               <div className="space-y-4">
                 {items.map((item) => (
                   <article
-                    key={item.id}
+                    key={item.cartItemId}
                     className="animate-[cartItemIn_350ms_ease-out] rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3 transition hover:border-white/[0.12] hover:bg-white/[0.045]"
                   >
                     <div className="flex gap-4">
@@ -229,6 +231,13 @@ export default function CartDrawer() {
                               {item.name}
                             </Link>
 
+                            {item.variantId && (
+                              <p className="mt-1 text-xs leading-5 text-white/55">
+                                {variantDescription(item) || "Selected variation"}
+                                {item.sku && <span className="block">SKU: {item.sku}</span>}
+                              </p>
+                            )}
+
                             <p className="mt-1 text-sm font-semibold text-white/75">
                               {formatPrice(item.price)}
                             </p>
@@ -236,8 +245,8 @@ export default function CartDrawer() {
 
                           <button
                             type="button"
-                            onClick={() => removeItem(item.id)}
-                            aria-label={`Remove ${item.name}`}
+                            onClick={() => removeItem(item.cartItemId)}
+                            aria-label={`Remove ${item.name} ${variantDescription(item)}`.trim()}
                             className="grid size-8 shrink-0 place-items-center rounded-full text-white/35 transition hover:bg-red-500/10 hover:text-red-400"
                           >
                             <Trash2 className="size-4" />
@@ -249,9 +258,9 @@ export default function CartDrawer() {
                             <button
                               type="button"
                               onClick={() =>
-                                decreaseQuantity(item.id)
+                                decreaseQuantity(item.cartItemId)
                               }
-                              aria-label={`Decrease ${item.name} quantity`}
+                              aria-label={`Decrease ${item.name} ${variantDescription(item)} quantity`}
                               className="grid size-7 place-items-center rounded-full text-white/60 transition hover:bg-white/[0.08] hover:text-white"
                             >
                               <Minus className="size-3.5" />
@@ -264,12 +273,12 @@ export default function CartDrawer() {
                             <button
                               type="button"
                               onClick={() =>
-                                increaseQuantity(item.id)
+                                increaseQuantity(item.cartItemId)
                               }
                               disabled={
                                 item.quantity >= item.stock
                               }
-                              aria-label={`Increase ${item.name} quantity`}
+                              aria-label={`Increase ${item.name} ${variantDescription(item)} quantity`}
                               className="grid size-7 place-items-center rounded-full text-white/60 transition hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                             >
                               <Plus className="size-3.5" />
@@ -313,6 +322,11 @@ export default function CartDrawer() {
                 </p>
               </div>
 
+              {variantCheckoutBlocked ? (
+                <div role="status" className="mt-5 rounded-xl border border-amber-400/40 p-3 text-sm text-amber-600">
+                  Variant checkout is not available yet. Remove variant items to continue with simple products.
+                </div>
+              ) : (
               <Link
                 href="/shop/checkout"
                 onClick={closeCart}
@@ -321,6 +335,7 @@ export default function CartDrawer() {
                 Checkout
                 <ArrowRight className="size-4" />
               </Link>
+              )}
 
               <Link
                 href="/shop/cart"

@@ -1,144 +1,77 @@
-
 import { v2 as cloudinary } from "cloudinary";
-
 import { requireAdmin } from "@/lib/require-admin";
+import { isProductImageFolder } from "@/lib/product-images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-});
-
-const UPLOAD_FOLDER = "tce/products";
-
-/*
- * Parameters that would let a signature target an existing asset
- * (overwrite, rename or delete it) or send upload details to another
- * server. Product uploads never need them, so they are never signed.
- */
-const FORBIDDEN_PARAMS = [
-  "public_id",
-  "public_ids",
-  "from_public_id",
-  "to_public_id",
-  "overwrite",
-  "invalidate",
-  "notification_url",
-  "eager_notification_url",
-];
+// Only the minimal parameters needed by our signed widget are allowed.
+// Never issue a signature for arbitrary Cloudinary API parameters.
+const ALLOWED = new Set(["timestamp", "source", "folder", "asset_folder"]);
+const respond = (body: object, status = 200) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {
   try {
-    // Only administrators can upload product images.
-    const authorization = await requireAdmin();
+    const admin = await requireAdmin();
+    if (!admin.authorized) return admin.response;
 
-    if (!authorization.authorized) {
-      return authorization.response;
+    const body: unknown = await request.json();
+    if (!body || typeof body !== "object" || !("paramsToSign" in body)) {
+      return respond({ error: "Missing upload parameters." }, 400);
+    }
+    const params = body.paramsToSign;
+    if (!params || typeof params !== "object" || Array.isArray(params)) {
+      return respond({ error: "Invalid upload parameters." }, 400);
     }
 
-    const body = await request.json();
-    const { paramsToSign } = body;
-
-    if (
-      !paramsToSign ||
-      typeof paramsToSign !== "object" ||
-      Array.isArray(paramsToSign)
-    ) {
-      return Response.json(
-        { error: "Missing or invalid paramsToSign" },
-        { status: 400 },
-      );
+    const values = params as Record<string, unknown>;
+    const unexpected = Object.keys(values).filter(key => !ALLOWED.has(key));
+    if (unexpected.length) {
+      console.warn("[CLOUDINARY_UNSUPPORTED_PARAMS]", unexpected);
+      return respond({ error: "Unsupported upload parameters." }, 400);
     }
 
-    const forbiddenParam = FORBIDDEN_PARAMS.find(
-      (param) => param in paramsToSign,
-    );
-
-    if (
-      forbiddenParam ||
-      ("folder" in paramsToSign &&
-        paramsToSign.folder !== UPLOAD_FOLDER)
-    ) {
-      return Response.json(
-        { error: "These upload parameters are not allowed" },
-        { status: 400 },
-      );
+    // Allow either folder key, never both, and confine uploads to our catalogue.
+    const hasFolder = Object.hasOwn(values, "folder");
+    const hasAssetFolder = Object.hasOwn(values, "asset_folder");
+    if (hasFolder === hasAssetFolder ||
+        !isProductImageFolder(hasFolder ? values.folder : values.asset_folder) ||
+        values.source !== "uw") {
+      return respond({ error: "Invalid product upload folder or source." }, 400);
     }
 
-    const apiSecret = process.env.CLOUDINARY_API_SECRET;
-
-    if (!apiSecret) {
-      console.error("[CLOUDINARY] API secret is missing");
-
-      return Response.json(
-        { error: "Cloudinary API secret is not configured" },
-        { status: 500 },
-      );
+    const timestamp = values.timestamp;
+    if ((typeof timestamp !== "number" && typeof timestamp !== "string") ||
+        !/^\d+$/.test(String(timestamp))) {
+      return respond({ error: "Invalid upload timestamp." }, 400);
+    }
+    const seconds = Number(timestamp);
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isSafeInteger(seconds) || seconds <= 0 ||
+        now - seconds >= 3600 || seconds - now > 60) {
+      return respond({ error: "Upload timestamp is invalid or expired. Check your device clock." }, 400);
     }
 
-    // Validate the timestamp supplied by the upload widget.
-    const serverTimestamp = Math.floor(Date.now() / 1000);
-    const uploadTimestamp = Number(paramsToSign.timestamp);
-
-    if (
-      !Number.isSafeInteger(uploadTimestamp) ||
-      uploadTimestamp <= 0
-    ) {
-      return Response.json(
-        { error: "Invalid Cloudinary upload timestamp" },
-        { status: 400 },
-      );
+    const secret = process.env.CLOUDINARY_API_SECRET;
+    if (!secret) {
+      console.error("[CLOUDINARY] API secret not configured");
+      return respond({ error: "Image uploads are not configured." }, 503);
     }
 
-    const timeDifference = serverTimestamp - uploadTimestamp;
-
-    console.log("[CLOUDINARY TIMESTAMP CHECK]", {
-      serverTime: new Date().toISOString(),
-      serverTimestamp,
-      uploadTime: new Date(
-        uploadTimestamp * 1000,
-      ).toISOString(),
-      uploadTimestamp,
-      differenceInSeconds: timeDifference,
-      differenceInMinutes: timeDifference / 60,
-    });
-
-    if (Math.abs(timeDifference) >= 3600) {
-      return Response.json(
-        {
-          error: "Upload timestamp has expired or is incorrect.",
-          serverTimestamp,
-          uploadTimestamp,
-          differenceInSeconds: timeDifference,
-        },
-        { status: 400 },
-      );
-    }
-
-    // Sign the original parameters without modifying the timestamp.
+    // All values have been validated; sign the exact widget payload.
     const signature = cloudinary.utils.api_sign_request(
-      paramsToSign,
-      apiSecret,
+      values as Record<string, string | number>, secret,
     );
-
-    return Response.json(
-      { signature },
-      {
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      },
-    );
+    return respond({ signature });
   } catch (error) {
-    console.error("[CLOUDINARY SIGNATURE ERROR]", error);
-
-    return Response.json(
-      { error: "Failed to sign Cloudinary upload" },
-      { status: 500 },
-    );
+    if (error instanceof SyntaxError) return respond({ error: "Invalid JSON." }, 400);
+    const code = typeof error === "object" && error !== null && "code" in error
+      ? String(error.code) : "";
+    if (["ETIMEDOUT", "P1001", "P1002", "P1017"].includes(code)) {
+      return respond({ error: "Database temporarily unavailable. Retry the upload." }, 503);
+    }
+    console.error("[CLOUDINARY_SIGN_ERROR]", error);
+    return respond({ error: "Unable to sign image upload." }, 500);
   }
 }

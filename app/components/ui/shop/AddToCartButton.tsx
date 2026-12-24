@@ -1,22 +1,13 @@
-
 "use client";
 
 import { ArrowUpRight, Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCartDrawerStore } from "@/app/store/useCartDrawerStore";
-import { useCartStore } from "@/app/store/useCartStore";
-
-type ProductForCart = {
-  id: string;
-  name: string;
-  slug: string;
-  price: number;
-  imageUrl: string;
-  stock: number;
-};
+import { useCartStore, type CartProduct } from "@/app/store/useCartStore";
+import { getCartItemId, isVariantLine, VARIANT_CART_ENABLED } from "@/lib/cart-lines";
 
 type AddToCartButtonProps = {
-  product: ProductForCart;
+  product: CartProduct;
   variant?: "default" | "compact" | "campaign";
   theme?: "light" | "dark";
   openDrawer?: boolean;
@@ -132,8 +123,11 @@ export default function AddToCartButton({
   const addItem = useCartStore((state) => state.addItem);
   const openCart = useCartDrawerStore((state) => state.openCart);
 
+  const cartItemId = getCartItemId(product);
+  const selectionRequired = product.productType === "VARIABLE" && !product.variantId;
+  const variantUnavailable = !VARIANT_CART_ENABLED && isVariantLine(product);
   const storedQuantity = useCartStore(
-    (state) => state.items.find((item) => item.id === product.id)?.quantity ?? 0,
+    (state) => state.items.find((item) => item.cartItemId === cartItemId)?.quantity ?? 0,
   );
 
   const quantityInCart = hasMounted ? storedQuantity : 0;
@@ -157,10 +151,16 @@ export default function AddToCartButton({
     };
   }, []);
 
-  async function handleAddToCart() {
-    if (busyRef.current || soldOut || cartLimitReached || !buttonRef.current) return;
+  useEffect(() => {
+    if (timerRef.current !== null) clearTimeout(timerRef.current);
+    setAdded(false);
+    setQuantity(1);
+  }, [cartItemId]);
 
-    const currentQuantity = useCartStore.getState().items.find((item) => item.id === product.id)?.quantity ?? 0;
+  async function handleAddToCart() {
+    if (busyRef.current || soldOut || cartLimitReached || selectionRequired || variantUnavailable || !buttonRef.current) return;
+
+    const currentQuantity = useCartStore.getState().items.find((item) => item.cartItemId === cartItemId)?.quantity ?? 0;
     const available = Math.max(0, product.stock - currentQuantity);
     const requestedQuantity = isCompact ? 1 : Math.min(selectedQuantity, available);
 
@@ -173,7 +173,7 @@ export default function AddToCartButton({
 
     addItem(product, requestedQuantity);
 
-    const updatedQuantity = useCartStore.getState().items.find((item) => item.id === product.id)?.quantity ?? 0;
+    const updatedQuantity = useCartStore.getState().items.find((item) => item.cartItemId === cartItemId)?.quantity ?? 0;
 
     if (updatedQuantity <= currentQuantity) {
       busyRef.current = false;
@@ -207,9 +207,13 @@ export default function AddToCartButton({
     }
   }
 
-  const disabled = soldOut || cartLimitReached || isAnimating || !hasMounted;
+  const disabled = selectionRequired || variantUnavailable || soldOut || cartLimitReached || isAnimating || !hasMounted;
 
-  const buttonLabel = soldOut
+  const buttonLabel = variantUnavailable
+    ? "Coming soon"
+    : selectionRequired
+      ? "Select a variant"
+      : soldOut
     ? "Sold out"
     : isAnimating
       ? "Adding..."
@@ -223,7 +227,7 @@ export default function AddToCartButton({
 
   const buttonStyle = added
     ? "bg-[#03CEA4] text-[#07111F]"
-    : soldOut || cartLimitReached
+    : soldOut || cartLimitReached || selectionRequired || variantUnavailable
       ? isLight
         ? "bg-[#07111F]/[0.06] text-[#07111F]/40"
         : "bg-white/10 text-white/40"
@@ -238,7 +242,7 @@ export default function AddToCartButton({
 
       <div className={`flex items-stretch ${isCompact ? "" : "gap-3"}`}>
 
-        {!isCompact && !soldOut && !cartLimitReached && (
+        {!isCompact && !soldOut && !cartLimitReached && !selectionRequired && !variantUnavailable && (
           <div className={`flex shrink-0 items-center rounded-full border px-1 ${isLight ? "border-[#07111F]/15 text-[#07111F]" : "border-white/15 text-white"}`}>
 
             <button
@@ -297,11 +301,11 @@ export default function AddToCartButton({
       {!isCompact && (
         <div aria-live="polite" className={`text-xs leading-5 ${isLight ? "text-[#07111F]/55" : "text-white/50"}`}>
 
-          {soldOut && "This item is currently unavailable."}
+          {variantUnavailable ? "Variant purchases are not available yet." : selectionRequired ? "Choose an available option first." : soldOut ? "This item is currently unavailable." : null}
 
-          {cartLimitReached && "All available stock is already in your cart."}
+          {!variantUnavailable && !selectionRequired && cartLimitReached && "All available stock is already in your cart."}
 
-          {!soldOut && !cartLimitReached && maximumSelected && "Maximum available quantity selected."}
+          {!variantUnavailable && !selectionRequired && !soldOut && !cartLimitReached && maximumSelected && "Maximum available quantity selected."}
 
         </div>
       )}
