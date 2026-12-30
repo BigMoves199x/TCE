@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { VARIANT_CART_ENABLED } from "@/lib/cart-lines";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +12,10 @@ const MAX_QUANTITY_PER_PRODUCT = 20;
 const MAX_CART_ITEMS = 100;
 const MAX_DATABASE_INT = 2_147_483_647;
 const CHECKOUT_EXPIRATION_MINUTES = 30;
+
+// ==========================================
+// REQUEST VALIDATION
+// ==========================================
 
 const checkoutSchema = z.object({
   addressId: z
@@ -22,11 +27,15 @@ const checkoutSchema = z.object({
   items: z
     .array(
       z.object({
-        productId: z
+        productId: z.string().trim().min(1).max(191),
+
+        variantId: z
           .string()
           .trim()
-          .min(1, "Product ID is required.")
-          .max(191),
+          .min(1)
+          .max(191)
+          .nullable()
+          .optional(),
 
         quantity: z
           .number()
@@ -39,11 +48,26 @@ const checkoutSchema = z.object({
     .max(MAX_CART_ITEMS),
 }).strict();
 
+// ==========================================
+// TYPES
+// ==========================================
+
+type CheckoutLine = {
+  productId: string;
+  variantId: string | null;
+  quantity: number;
+};
+
 type ValidatedCheckoutItem = {
   productId: string;
+  variantId: string | null;
+  variantName: string | null;
+  sku: string | null;
+
   name: string;
   slug: string;
   imageUrl: string;
+
   price: number;
   quantity: number;
 };
@@ -53,17 +77,46 @@ class CheckoutError extends Error {
     message: string,
     public status: number = 400,
     public productId?: string,
+    public variantId?: string | null,
   ) {
     super(message);
     this.name = "CheckoutError";
   }
 }
 
+// ==========================================
+// HELPERS
+// ==========================================
+
+function getLineKey(
+  productId: string,
+  variantId: string | null,
+) {
+  return JSON.stringify([productId, variantId]);
+}
+
+function getAvailableStock(
+  stock: number,
+  reservedStock: number,
+) {
+  return Math.max(0, stock - reservedStock);
+}
+
+function validPrice(price: number) {
+  return (
+    Number.isSafeInteger(price) &&
+    price > 0 &&
+    price <= MAX_DATABASE_INT
+  );
+}
+
+// ==========================================
+// CREATE CHECKOUT
+// ==========================================
+
 export async function POST(request: Request) {
   try {
-    /*
-     * 1. Authenticate customer
-     */
+    // 1. Authenticate customer.
 
     const session = await auth();
 
@@ -79,9 +132,7 @@ export async function POST(request: Request) {
 
     const userId = session.user.id;
 
-    /*
-     * 2. Validate request body
-     */
+    // 2. Validate the request.
 
     const body: unknown = await request.json();
     const parsed = checkoutSchema.safeParse(body);
@@ -99,46 +150,64 @@ export async function POST(request: Request) {
 
     const { addressId, items } = parsed.data;
 
-    /*
-     * 3. Merge duplicate product IDs
-     */
+    // 3. Merge identical product/variant combinations.
 
+    const mergedLines = new Map<string, CheckoutLine>();
     const quantityByProduct = new Map<string, number>();
 
     for (const item of items) {
-      const currentQuantity =
-        quantityByProduct.get(item.productId) ?? 0;
+      const variantId = item.variantId ?? null;
+
+      const key = getLineKey(
+        item.productId,
+        variantId,
+      );
+
+      const existing = mergedLines.get(key);
 
       const combinedQuantity =
-        currentQuantity + item.quantity;
+        (existing?.quantity ?? 0) + item.quantity;
 
-      if (combinedQuantity > MAX_QUANTITY_PER_PRODUCT) {
+      const totalProductQuantity =
+        (quantityByProduct.get(item.productId) ?? 0) +
+        item.quantity;
+
+      if (
+        totalProductQuantity >
+        MAX_QUANTITY_PER_PRODUCT
+      ) {
         throw new CheckoutError(
           `You can purchase a maximum of ${MAX_QUANTITY_PER_PRODUCT} units of each product per checkout.`,
           400,
           item.productId,
+          variantId,
         );
       }
 
       quantityByProduct.set(
         item.productId,
-        combinedQuantity,
+        totalProductQuantity,
       );
+
+      mergedLines.set(key, {
+        productId: item.productId,
+        variantId,
+        quantity: combinedQuantity,
+      });
     }
+
+    const lines = Array.from(mergedLines.values());
 
     const productIds = Array.from(
       quantityByProduct.keys(),
     );
 
-    /*
-     * 4. Validate and create checkout atomically
-     */
+    // 4. Validate everything inside a transaction.
 
     const checkout = await prisma.$transaction(
       async (tx) => {
-        /*
-         * Verify delivery address ownership
-         */
+
+        // Verify address ownership.
 
         const address = await tx.address.findFirst({
           where: {
@@ -153,12 +222,11 @@ export async function POST(request: Request) {
         if (!address) {
           throw new CheckoutError(
             "The selected delivery address could not be found.",
+            400,
           );
         }
 
-        /*
-         * Retrieve trusted product information
-         */
+        // Retrieve authoritative product information.
 
         const products = await tx.product.findMany({
           where: {
@@ -167,14 +235,38 @@ export async function POST(request: Request) {
             },
             status: "PUBLISHED",
           },
+
           select: {
             id: true,
             name: true,
             slug: true,
+            sku: true,
+
             imageUrl: true,
             price: true,
+
+            productType: true,
+            inventoryMode: true,
+
             stock: true,
             reservedStock: true,
+
+            variants: {
+              where: {
+                status: "ACTIVE",
+              },
+
+              select: {
+                id: true,
+                productId: true,
+                name: true,
+                sku: true,
+                price: true,
+                stock: true,
+                reservedStock: true,
+                imageUrl: true,
+              },
+            },
           },
         });
 
@@ -185,71 +277,189 @@ export async function POST(request: Request) {
           );
         }
 
-        /*
-         * Validate inventory and calculate prices
-         * All monetary values remain in kobo.
-         */
+        const productsById = new Map(
+          products.map((product) => [
+            product.id,
+            product,
+          ]),
+        );
 
-        const validatedItems: ValidatedCheckoutItem[] = [];
+        const validatedItems:
+          ValidatedCheckoutItem[] = [];
 
         let subtotal = 0;
 
-        for (const product of products) {
-          const quantity =
-            quantityByProduct.get(product.id) ?? 0;
+        // 5. Validate every individual cart line.
 
-          if (quantity < 1) {
+        for (const line of lines) {
+          const product = productsById.get(
+            line.productId,
+          );
+
+          if (!product) {
             throw new CheckoutError(
-              "Invalid product quantity.",
-              400,
-              product.id,
+              "Product not found.",
+              409,
+              line.productId,
+              line.variantId,
             );
           }
 
-          const availableStock = Math.max(0, product.stock - product.reservedStock);
+          const isVariable =
+            product.productType === "VARIABLE";
 
-          if (availableStock <= 0) {
+          // Prevent variable products from falling
+          // through to the old simple-product checkout.
+
+          if (
+            isVariable &&
+            !VARIANT_CART_ENABLED
+          ) {
             throw new CheckoutError(
-              `${product.name} is currently sold out.`,
+              "Variant purchases are not available yet.",
               409,
               product.id,
-            );
-          }
-
-          if (quantity > availableStock) {
-            throw new CheckoutError(
-              `Only ${availableStock} ${
-                availableStock === 1
-                  ? "unit is"
-                  : "units are"
-              } available for ${product.name}.`,
-              409,
-              product.id,
+              line.variantId,
             );
           }
 
           if (
-            !Number.isSafeInteger(product.price) ||
-            product.price <= 0 ||
-            product.price > MAX_DATABASE_INT
+            isVariable &&
+            product.inventoryMode !== "VARIANT"
           ) {
             throw new CheckoutError(
-              `${product.name} has an invalid price. Please contact support.`,
+              `${product.name} has an invalid inventory configuration.`,
+              409,
+              product.id,
+              line.variantId,
+            );
+          }
+
+          if (
+            !isVariable &&
+            product.inventoryMode !== "PRODUCT"
+          ) {
+            throw new CheckoutError(
+              `${product.name} is currently unavailable.`,
               409,
               product.id,
             );
           }
 
-          const lineTotal = product.price * quantity;
+          // Start with simple-product information.
+
+          let variantId: string | null = null;
+          let variantName: string | null = null;
+
+          let sku = product.sku;
+          let price = product.price;
+          let imageUrl = product.imageUrl;
+
+          let availableStock = getAvailableStock(
+            product.stock,
+            product.reservedStock,
+          );
+
+          // 6. Resolve selected product variant.
+
+          if (isVariable) {
+
+            if (!line.variantId) {
+              throw new CheckoutError(
+                `Select an available option for ${product.name}.`,
+                400,
+                product.id,
+              );
+            }
+
+            const variant = product.variants.find(
+              (item) =>
+                item.id === line.variantId &&
+                item.productId === product.id,
+            );
+
+            if (!variant) {
+              throw new CheckoutError(
+                `The selected option for ${product.name} is no longer available.`,
+                409,
+                product.id,
+                line.variantId,
+              );
+            }
+
+            variantId = variant.id;
+            variantName = variant.name;
+
+            sku = variant.sku;
+            price = variant.price;
+
+            imageUrl =
+              variant.imageUrl || product.imageUrl;
+
+            availableStock = getAvailableStock(
+              variant.stock,
+              variant.reservedStock,
+            );
+
+          } else if (line.variantId) {
+
+            // Simple products must not accept a variant ID.
+
+            throw new CheckoutError(
+              `${product.name} does not support product variants.`,
+              400,
+              product.id,
+              line.variantId,
+            );
+          }
+
+          const displayName = variantName
+            ? `${product.name} — ${variantName}`
+            : product.name;
+
+          // 7. Validate available inventory.
+
+          if (availableStock <= 0) {
+            throw new CheckoutError(
+              `${displayName} is currently sold out.`,
+              409,
+              product.id,
+              variantId,
+            );
+          }
+
+          if (line.quantity > availableStock) {
+            throw new CheckoutError(
+              `Only ${availableStock} unit(s) are available for ${displayName}.`,
+              409,
+              product.id,
+              variantId,
+            );
+          }
+
+          // 8. Validate authoritative database price.
+
+          if (!validPrice(price)) {
+            throw new CheckoutError(
+              `${displayName} has an invalid price.`,
+              409,
+              product.id,
+              variantId,
+            );
+          }
+
+          const lineTotal =
+            price * line.quantity;
 
           if (
             !Number.isSafeInteger(lineTotal) ||
             lineTotal > MAX_DATABASE_INT
           ) {
             throw new CheckoutError(
-              `The order quantity for ${product.name} exceeds the supported amount.`,
+              `The quantity for ${displayName} exceeds the supported order amount.`,
               400,
               product.id,
+              variantId,
             );
           }
 
@@ -261,29 +471,39 @@ export async function POST(request: Request) {
           ) {
             throw new CheckoutError(
               "Your checkout exceeds the maximum supported order amount.",
+              400,
             );
           }
 
+          // 9. Create authoritative checkout snapshot.
+
           validatedItems.push({
             productId: product.id,
+
+            variantId,
+            variantName,
+            sku,
+
             name: product.name,
             slug: product.slug,
-            imageUrl: product.imageUrl,
-            price: product.price,
-            quantity,
+            imageUrl,
+
+            price,
+            quantity: line.quantity,
           });
         }
 
-        if (validatedItems.length === 0 || subtotal <= 0) {
+        if (
+          validatedItems.length === 0 ||
+          subtotal <= 0
+        ) {
           throw new CheckoutError(
             "There are no valid products in your cart.",
           );
         }
 
-        /*
-         * Temporary delivery and discount values.
-         * Delivery must be calculated before payment.
-         */
+        // 10. Preserve existing delivery selection flow.
+        // Shipping must be calculated before payment.
 
         const shipping = 0;
         const discount = 0;
@@ -294,9 +514,8 @@ export async function POST(request: Request) {
             CHECKOUT_EXPIRATION_MINUTES * 60 * 1000,
         );
 
-        /*
-         * Expire previous active checkout sessions
-         */
+        // Expire previous active checkouts only.
+        // Never expire payment-pending checkouts here.
 
         await tx.checkoutSession.updateMany({
           where: {
@@ -308,9 +527,7 @@ export async function POST(request: Request) {
           },
         });
 
-        /*
-         * Create checkout and product snapshots
-         */
+        // 11. Save checkout and variant snapshots.
 
         return tx.checkoutSession.create({
           data: {
@@ -326,24 +543,20 @@ export async function POST(request: Request) {
             expiresAt,
 
             items: {
-              create: validatedItems.map((item) => ({
-                productId: item.productId,
-                name: item.name,
-                slug: item.slug,
-                imageUrl: item.imageUrl,
-                price: item.price,
-                quantity: item.quantity,
-              })),
+              create: validatedItems,
             },
           },
 
           select: {
             id: true,
             status: true,
+
             subtotal: true,
             shipping: true,
             discount: true,
             total: true,
+
+            shippingMethod: true,
             expiresAt: true,
             createdAt: true,
 
@@ -351,9 +564,11 @@ export async function POST(request: Request) {
               select: {
                 id: true,
                 label: true,
+
                 firstName: true,
                 lastName: true,
                 phone: true,
+
                 country: true,
                 address1: true,
                 address2: true,
@@ -367,9 +582,15 @@ export async function POST(request: Request) {
               select: {
                 id: true,
                 productId: true,
+
+                variantId: true,
+                variantName: true,
+                sku: true,
+
                 name: true,
                 slug: true,
                 imageUrl: true,
+
                 price: true,
                 quantity: true,
               },
@@ -384,15 +605,10 @@ export async function POST(request: Request) {
       },
     );
 
-    /*
-     * 5. Return successful checkout
-     */
-
     console.info("[CHECKOUT_CREATED]", {
       checkoutId: checkout.id,
       itemCount: checkout.items.length,
       subtotal: checkout.subtotal,
-      total: checkout.total,
     });
 
     return NextResponse.json(
@@ -408,41 +624,42 @@ export async function POST(request: Request) {
         },
       },
     );
+
   } catch (error) {
-    /*
-     * Handle checkout validation errors
-     */
+
+    // Checkout validation errors.
 
     if (error instanceof CheckoutError) {
       return NextResponse.json(
         {
           success: false,
           error: error.message,
+
           ...(error.productId
             ? { productId: error.productId }
+            : {}),
+
+          ...(error.variantId
+            ? { variantId: error.variantId }
             : {}),
         },
         { status: error.status },
       );
     }
 
-    /*
-     * Handle invalid JSON
-     */
+    // Invalid JSON.
 
     if (error instanceof SyntaxError) {
       return NextResponse.json(
         {
           success: false,
-          error: "The checkout request contains invalid JSON.",
+          error: "Invalid checkout request.",
         },
         { status: 400 },
       );
     }
 
-    /*
-     * Handle Prisma errors
-     */
+    // Prisma errors.
 
     const errorCode =
       typeof error === "object" &&
@@ -465,13 +682,14 @@ export async function POST(request: Request) {
     if (
       errorCode === "P1001" ||
       errorCode === "P1002" ||
-      errorCode === "P1017"
+      errorCode === "P1017" ||
+      errorCode === "ETIMEDOUT"
     ) {
       return NextResponse.json(
         {
           success: false,
           error:
-            "Our checkout service is temporarily unavailable. Please try again shortly.",
+            "Checkout is temporarily unavailable. Please try again shortly.",
         },
         { status: 503 },
       );

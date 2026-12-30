@@ -4,13 +4,24 @@ import { randomUUID } from "node:crypto";
 
 import { prisma } from "@/lib/prisma";
 import { calculateShipping } from "@/lib/shipping";
+import { VARIANT_CART_ENABLED } from "@/lib/cart-lines";
+
 import {
-  reserveInventory,
+  reserveOrderInventory,
   InventoryError,
 } from "@/lib/inventory";
 
+// ========================================
+// CONFIGURATION
+// ========================================
+
 const MAX_DATABASE_INT = 2_147_483_647;
+const MAX_QUANTITY_PER_PRODUCT = 20;
 const RESERVATION_MINUTES = 30;
+
+// ========================================
+// ERROR HANDLING
+// ========================================
 
 export class OrderError extends Error {
   constructor(
@@ -21,6 +32,10 @@ export class OrderError extends Error {
     this.name = "OrderError";
   }
 }
+
+// ========================================
+// GENERATE ORDER NUMBER
+// ========================================
 
 function generateOrderNumber() {
   const date = new Intl.DateTimeFormat("en-GB", {
@@ -42,10 +57,17 @@ function generateOrderNumber() {
   return `TCE-${date}-${reference}`;
 }
 
-function validateAmount(amount: number) {
+// ========================================
+// AMOUNT VALIDATION
+// ========================================
+
+function validateAmount(
+  amount: number,
+  allowZero = false,
+) {
   if (
     !Number.isSafeInteger(amount) ||
-    amount <= 0 ||
+    amount < (allowZero ? 0 : 1) ||
     amount > MAX_DATABASE_INT
   ) {
     throw new OrderError(
@@ -55,10 +77,34 @@ function validateAmount(amount: number) {
   }
 }
 
+// ========================================
+// TYPES
+// ========================================
+
 type CreateOrderInput = {
   checkoutId: string;
   userId: string;
 };
+
+type ValidatedOrderItem = {
+  productId: string;
+
+  variantId: string | null;
+  variantName: string | null;
+  sku: string | null;
+
+  productName: string;
+  productSlug: string;
+  productImage: string;
+
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+};
+
+// ========================================
+// CREATE PENDING ORDER
+// ========================================
 
 export async function createPendingOrder({
   checkoutId,
@@ -67,21 +113,61 @@ export async function createPendingOrder({
   try {
     return await prisma.$transaction(
       async (tx) => {
-        const checkout = await tx.checkoutSession.findFirst({
-          where: {
-            id: checkoutId,
-            userId,
-          },
-          include: {
-            address: true,
-            items: {
-              include: {
-                product: true,
-              },
+
+        // ==================================
+        // 1. RETRIEVE CHECKOUT
+        // ==================================
+
+        const checkout =
+          await tx.checkoutSession.findFirst({
+            where: {
+              id: checkoutId,
+              userId,
             },
-            order: true,
-          },
-        });
+
+            include: {
+              address: true,
+
+              items: {
+                include: {
+                  product: {
+                    select: {
+                      id: true,
+                      name: true,
+                      slug: true,
+                      sku: true,
+                      imageUrl: true,
+
+                      price: true,
+                      stock: true,
+                      reservedStock: true,
+
+                      status: true,
+                      productType: true,
+                      inventoryMode: true,
+                    },
+                  },
+
+                  variant: {
+                    select: {
+                      id: true,
+                      productId: true,
+                      name: true,
+                      sku: true,
+                      imageUrl: true,
+
+                      price: true,
+                      stock: true,
+                      reservedStock: true,
+                      status: true,
+                    },
+                  },
+                },
+              },
+
+              order: true,
+            },
+          });
 
         if (!checkout) {
           throw new OrderError(
@@ -90,10 +176,37 @@ export async function createPendingOrder({
           );
         }
 
-        /*
-         * Prevent duplicate orders.
-         * Existing pending orders can be reused.
-         */
+        // ==================================
+        // 2. VERIFY ADDRESS OWNERSHIP
+        // ==================================
+
+        if (checkout.address.userId !== userId) {
+          throw new OrderError(
+            "Invalid delivery address.",
+            403,
+          );
+        }
+
+        // Keep variant purchases disabled until
+        // the payment integration is complete.
+
+        if (
+          !VARIANT_CART_ENABLED &&
+          checkout.items.some(
+            (item) =>
+              item.variantId !== null ||
+              item.product.productType === "VARIABLE",
+          )
+        ) {
+          throw new OrderError(
+            "Variant purchases are not available yet.",
+            409,
+          );
+        }
+
+        // ==================================
+        // 3. PREVENT DUPLICATE ORDERS
+        // ==================================
 
         if (checkout.order) {
           const existingOrder = checkout.order;
@@ -116,6 +229,10 @@ export async function createPendingOrder({
           );
         }
 
+        // ==================================
+        // 4. VALIDATE CHECKOUT STATUS
+        // ==================================
+
         if (
           checkout.status !== "ACTIVE" ||
           checkout.expiresAt <= new Date()
@@ -126,12 +243,15 @@ export async function createPendingOrder({
           );
         }
 
-        if (checkout.address.userId !== userId) {
+        if (!checkout.items.length) {
           throw new OrderError(
-            "Invalid delivery address.",
-            403,
+            "Your checkout is empty.",
           );
         }
+
+        // ==================================
+        // 5. VALIDATE SHIPPING METHOD
+        // ==================================
 
         if (
           checkout.shippingMethod !== "STANDARD" &&
@@ -141,10 +261,6 @@ export async function createPendingOrder({
             "Please select a delivery method.",
           );
         }
-
-        /*
-         * Recalculate delivery on the server.
-         */
 
         const shipping = calculateShipping(
           {
@@ -161,6 +277,8 @@ export async function createPendingOrder({
           );
         }
 
+        validateAmount(shipping.fee, true);
+
         if (shipping.fee !== checkout.shipping) {
           throw new OrderError(
             "Your delivery charges have changed. Please select your delivery method again.",
@@ -168,19 +286,18 @@ export async function createPendingOrder({
           );
         }
 
-        if (checkout.items.length === 0) {
-          throw new OrderError(
-            "Your checkout is empty.",
-          );
-        }
-
-        /*
-         * Revalidate product prices and quantities.
-         */
+        // ==================================
+        // 6. VALIDATE ORDER ITEMS
+        // ==================================
 
         let subtotal = 0;
 
-        const orderItems = checkout.items.map((item) => {
+        const orderItems: ValidatedOrderItem[] = [];
+
+        const quantitiesByProduct =
+          new Map<string, number>();
+
+        for (const item of checkout.items) {
           const product = item.product;
 
           if (product.status !== "PUBLISHED") {
@@ -190,26 +307,136 @@ export async function createPendingOrder({
             );
           }
 
-          if (product.price !== item.price) {
-            throw new OrderError(
-              `The price of ${product.name} has changed. Please recreate your checkout.`,
-              409,
-            );
-          }
-
           if (
             !Number.isSafeInteger(item.quantity) ||
             item.quantity < 1 ||
-            item.quantity > 20
+            item.quantity > MAX_QUANTITY_PER_PRODUCT
           ) {
             throw new OrderError(
               "Invalid product quantity.",
             );
           }
 
-          validateAmount(product.price);
+          // Enforce the maximum across all variants
+          // belonging to the same parent product.
 
-          const lineTotal = product.price * item.quantity;
+          const combinedQuantity =
+            (quantitiesByProduct.get(product.id) ?? 0) +
+            item.quantity;
+
+          if (
+            combinedQuantity >
+            MAX_QUANTITY_PER_PRODUCT
+          ) {
+            throw new OrderError(
+              `You can purchase a maximum of ${MAX_QUANTITY_PER_PRODUCT} units of ${product.name}.`,
+            );
+          }
+
+          quantitiesByProduct.set(
+            product.id,
+            combinedQuantity,
+          );
+
+          // Default to simple-product information.
+
+          let variantId: string | null = null;
+          let variantName: string | null = null;
+
+          let sku = product.sku;
+
+          let unitPrice = product.price;
+
+          let productImage = product.imageUrl;
+
+          // ==================================
+          // 7. RESOLVE VARIABLE PRODUCTS
+          // ==================================
+
+          if (product.productType === "VARIABLE") {
+
+            if (!VARIANT_CART_ENABLED) {
+              throw new OrderError(
+                "Variant purchases are not available yet.",
+                409,
+              );
+            }
+
+            if (
+              product.inventoryMode !== "VARIANT"
+            ) {
+              throw new OrderError(
+                `${product.name} has an invalid inventory configuration.`,
+                409,
+              );
+            }
+
+            const variant = item.variant;
+
+            if (
+              !item.variantId ||
+              !variant ||
+              variant.id !== item.variantId ||
+              variant.productId !== product.id
+            ) {
+              throw new OrderError(
+                `Select a valid option for ${product.name}.`,
+                409,
+              );
+            }
+
+            if (variant.status !== "ACTIVE") {
+              throw new OrderError(
+                `${variant.name} is no longer available.`,
+                409,
+              );
+            }
+
+            variantId = variant.id;
+            variantName = variant.name;
+
+            sku = variant.sku;
+            unitPrice = variant.price;
+
+            productImage =
+              variant.imageUrl || product.imageUrl;
+
+          } else {
+
+            // ==================================
+            // 8. VALIDATE SIMPLE PRODUCTS
+            // ==================================
+
+            if (
+              product.inventoryMode !== "PRODUCT" ||
+              item.variantId
+            ) {
+              throw new OrderError(
+                `${product.name} has an invalid inventory configuration.`,
+                409,
+              );
+            }
+          }
+
+          const displayName = variantName
+            ? `${product.name} — ${variantName}`
+            : product.name;
+
+          // ==================================
+          // 9. VERIFY AUTHORITATIVE PRICE
+          // ==================================
+
+          validateAmount(unitPrice);
+
+          if (unitPrice !== item.price) {
+            throw new OrderError(
+              `The price of ${displayName} has changed. Please recreate your checkout.`,
+              409,
+            );
+          }
+
+          const lineTotal =
+            unitPrice * item.quantity;
 
           validateAmount(lineTotal);
 
@@ -217,25 +444,35 @@ export async function createPendingOrder({
 
           validateAmount(subtotal);
 
-          return {
+          // Preserve product and variant snapshots.
+
+          orderItems.push({
             productId: product.id,
+
+            variantId,
+            variantName,
+            sku,
+
             productName: product.name,
             productSlug: product.slug,
-            productImage: product.imageUrl,
-            unitPrice: product.price,
+            productImage,
+
+            unitPrice,
             quantity: item.quantity,
             lineTotal,
-          };
-        });
+          });
+        }
 
-        /*
-         * Discounts are disabled until a verified
-         * promotion or coupon system is implemented.
-         */
+        // ==================================
+        // 10. CALCULATE FINAL TOTAL
+        // ==================================
 
         const discount = 0;
 
-        const total = subtotal + shipping.fee - discount;
+        const total =
+          subtotal +
+          shipping.fee -
+          discount;
 
         validateAmount(total);
 
@@ -250,13 +487,18 @@ export async function createPendingOrder({
           );
         }
 
+        // ==================================
+        // 11. RESERVATION EXPIRATION
+        // ==================================
+
         const reservationExpiresAt = new Date(
-          Date.now() + RESERVATION_MINUTES * 60 * 1000,
+          Date.now() +
+            RESERVATION_MINUTES * 60 * 1000,
         );
 
-        /*
-         * Lock the checkout against further changes.
-         */
+        // ==================================
+        // 12. LOCK CHECKOUT
+        // ==================================
 
         const lockedCheckout =
           await tx.checkoutSession.updateMany({
@@ -264,10 +506,12 @@ export async function createPendingOrder({
               id: checkout.id,
               userId,
               status: "ACTIVE",
+
               expiresAt: {
                 gt: new Date(),
               },
             },
+
             data: {
               status: "PAYMENT_PENDING",
             },
@@ -280,24 +524,11 @@ export async function createPendingOrder({
           );
         }
 
-        /*
-         * Reserve inventory atomically.
-         */
+        // ==================================
+        // 13. CREATE PENDING ORDER
+        // ==================================
 
-        await reserveInventory(
-          tx,
-          orderItems.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-          })),
-        );
-
-        /*
-         * Create the pending order.
-         * Delivery details are stored as a snapshot.
-         */
-
-        return tx.order.create({
+        const order = await tx.order.create({
           data: {
             orderNumber: generateOrderNumber(),
 
@@ -308,44 +539,105 @@ export async function createPendingOrder({
             shippingFee: shipping.fee,
             discount,
             total,
+
             currency: "NGN",
 
             paymentStatus: "PENDING",
             fulfillmentStatus: "PENDING",
 
-            inventoryStatus: "RESERVED",
-            reservationExpiresAt,
+            // The inventory service changes
+            // NONE to RESERVED.
+            inventoryStatus: "NONE",
+
+            reservationExpiresAt: null,
+
+            // Delivery snapshot.
 
             shippingMethod: shipping.method,
             shippingZone: shipping.zone,
 
-            shippingFirstName: checkout.address.firstName,
-            shippingLastName: checkout.address.lastName,
-            shippingPhone: checkout.address.phone,
+            shippingFirstName:
+              checkout.address.firstName,
 
-            shippingAddress1: checkout.address.address1,
-            shippingAddress2: checkout.address.address2,
-            shippingCity: checkout.address.city,
-            shippingState: checkout.address.state,
-            shippingCountry: checkout.address.country,
-            postalCode: checkout.address.postalCode,
+            shippingLastName:
+              checkout.address.lastName,
+
+            shippingPhone:
+              checkout.address.phone,
+
+            shippingAddress1:
+              checkout.address.address1,
+
+            shippingAddress2:
+              checkout.address.address2,
+
+            shippingCity:
+              checkout.address.city,
+
+            shippingState:
+              checkout.address.state,
+
+            shippingCountry:
+              checkout.address.country,
+
+            postalCode:
+              checkout.address.postalCode,
+
+            // Product and variant snapshots.
 
             items: {
               create: orderItems,
             },
           },
         });
+
+        // ==================================
+        // 14. RESERVE ORDER INVENTORY
+        // ==================================
+
+        await reserveOrderInventory(
+          tx,
+          order.id,
+          reservationExpiresAt,
+        );
+
+        // ==================================
+        // 15. RETRIEVE UPDATED ORDER
+        // ==================================
+
+        // Return the updated order so that its
+        // inventory status is RESERVED, not NONE.
+
+        return tx.order.findUniqueOrThrow({
+          where: {
+            id: order.id,
+          },
+        });
       },
+
       {
         isolationLevel: "Serializable",
         maxWait: 5000,
         timeout: 15000,
       },
     );
+
   } catch (error) {
+
+    // ==================================
+    // INVENTORY ERRORS
+    // ==================================
+
     if (error instanceof InventoryError) {
-      throw new OrderError(error.message, 409);
+      throw new OrderError(
+        error.message,
+        error.status,
+      );
     }
+
+    // ==================================
+    // DATABASE ERRORS
+    // ==================================
 
     const errorCode =
       typeof error === "object" &&
@@ -361,6 +653,18 @@ export async function createPendingOrder({
       throw new OrderError(
         "Your order changed while being prepared. Please try again.",
         409,
+      );
+    }
+
+    if (
+      errorCode === "P1001" ||
+      errorCode === "P1002" ||
+      errorCode === "P1017" ||
+      errorCode === "ETIMEDOUT"
+    ) {
+      throw new OrderError(
+        "Order processing is temporarily unavailable. Please try again.",
+        503,
       );
     }
 
