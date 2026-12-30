@@ -20,7 +20,7 @@ import CartButton from "@/app/components/ui/shop/CartButton";
 const NAV_LINKS = [
   { name: "Home", href: "/" },
   { name: "Shop", href: "/shop" },
-  { name: "Work", href: "/portfolio" },
+  { name: "Work", href: "/work" },
   { name: "About", href: "/about" },
 ];
 
